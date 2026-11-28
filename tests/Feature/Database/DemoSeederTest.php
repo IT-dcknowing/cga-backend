@@ -30,11 +30,11 @@ it('crée les CGA et les comptes de démonstration, rejouable sans doublon', fun
     $this->seed(DatabaseSeeder::class);
     $this->seed(DatabaseSeeder::class);
 
-    expect(Organization::query()->whereIn('numbering_abbreviation', ['DCK', 'DEMOB', 'DEMOS'])->count())->toBe(3)
+    expect(Organization::query()->whereIn('numbering_abbreviation', ['DCK', 'DEMOB', 'DEMOS', 'DEMOE'])->count())->toBe(4)
         ->and(Organization::query()->where('numbering_abbreviation', 'DEMOS')->value('status'))->toBe(OrganizationStatus::Suspended)
         ->and(Organization::query()->where('agreement_number', 'like', '%/SEPMBPE/DGI')->count())->toBe(4)
         ->and(TaxOffice::query()->whereIn('code', ['DEMO-PLT', 'DEMO-BKE'])->distinct()->count('regional_directorate_id'))->toBe(2)
-        ->and(User::query()->where('phone', 'like', '+225070000001_')->orWhere('phone', 'like', '+225070000000_')->count())->toBe(11)
+        ->and(User::query()->where('phone', 'like', '+225070000001_')->orWhere('phone', 'like', '+225070000000_')->count())->toBe(12)
         ->and(Membership::query()->whereHas('user', fn ($q) => $q->where('phone', '+2250700000011'))->value('role'))->toBe(Role::MemberOwner)
         ->and(Membership::query()->whereHas('user', fn ($q) => $q->where('phone', '+2250700000003'))->count())->toBe(3)
         ->and(Member::query()->withoutGlobalScopes()->where('ncc', '9000001T')->where('status', 'radiated')->count())->toBe(1)
@@ -59,6 +59,26 @@ it('ouvre la session des comptes de démonstration, et refuse le compte désacti
         ->assertOk()->assertJsonPath('data.first_name', 'Fatou');
     $this->withHeaders(Spa::headers())->getJson('/api/v1/auth/invitations/'.config('cga.seed.demo.revoked_invitation_token'))
         ->assertOk()->assertJsonPath('data.status', 'invalid');
+});
+
+it('9.8 : ne contient que des données fictives (e-mails .demo, téléphones des plages de démonstration ou neutres)', function () {
+    // +2250000000000 : numéro neutre par défaut de la plateforme et du CNCGA (SEED_PLATFORM_PHONE, SEED_CNCGA_PHONE).
+    $this->seed(DatabaseSeeder::class);
+
+    $emails = collect([
+        ...User::query()->pluck('email'),
+        ...Organization::query()->pluck('email'),
+        ...Member::query()->withoutGlobalScopes()->pluck('email'),
+    ])->filter();
+    $phones = collect([
+        ...User::query()->pluck('phone'),
+        ...Organization::query()->pluck('phone_1'),
+        ...Member::query()->withoutGlobalScopes()->pluck('phone'),
+    ])->filter();
+
+    expect($emails->reject(static fn (string $email): bool => str_ends_with($email, '.demo'))->values()->all())->toBe([])
+        ->and($phones->reject(static fn (string $phone): bool => preg_match('/^\+225(0000000000|0700000\d{3}|0707000\d{3}|272244\d{4}|273163\d{4})$/', $phone) === 1)->values()->all())->toBe([])
+        ->and(Membership::query()->whereHas('user', fn ($q) => $q->where('email', 'gerant@cga-courriel.demo'))->value('role'))->toBe(Role::CgaManager);
 });
 
 it('n\'est pas chargé sans SEED_DEMO', function () {

@@ -93,10 +93,12 @@ class DemoSeeder extends Seeder
         $dck = $this->cga('DC-KNOWING CGA', 'DCK', 'Abidjan', '+2252722445501', 'contact@dcknowing.demo');
         $bouake = $this->cga('CGA Démo Bouaké', 'DEMOB', 'Bouaké', '+2252731630102', 'contact@cga-bouake.demo');
         $suspended = $this->suspended($this->cga('CGA Démo Suspendu', 'DEMOS', 'Korhogo', '+2252722445502', 'contact@cga-suspendu.demo'));
-        $willaims = $this->cga('WILLAIMS CORPORATE', 'WC', 'Abidjan', '+2250788631750', 'williamskouassi525@gmail.com');
-        $willaims->agreement_number = '123';
-        $willaims->agreement_date = '2000-11-10';
-        $willaims->save();
+        // CGA dont le gérant a une adresse e-mail : invitation et connexion par e-mail. Données fictives (9.8) :
+        // aucun nom, téléphone ni e-mail réel dans le jeu de démonstration.
+        $emailCga = $this->cga('CGA Démo Courriel', 'DEMOE', 'Abidjan', '+2252722445503', 'contact@cga-courriel.demo');
+        $emailCga->agreement_number = 'AGR-DEMO-0004';
+        $emailCga->agreement_date = '2021-03-15';
+        $emailCga->save();
         $this->referentials();
         $this->completeProfile($dck, [
             'legal_form' => 'SARL', 'share_capital' => 5_000_000, 'ncc' => '9900001K', 'rccm' => 'CI-ABJ-2020-B-00001',
@@ -124,7 +126,7 @@ class DemoSeeder extends Seeder
         $this->account('0700000008', 'Ibrahim', 'Oubli', [[$dck, Role::CgaLegal]], email: 'motdepasse@cga-connect.demo');
         $this->account('0700000009', 'Awa', 'Administratrice', [[$platform, Role::PlatformAdmin]]);
         $this->account('0700000010', 'Salif', 'Suspendu', [[$suspended, Role::CgaManager]]);
-        $this->account('0788631750', 'Serge', 'Kouassi', [[$willaims, Role::CgaManager]], email: 'williamskouassi525@gmail.com');
+        $this->account('0700000014', 'Désiré', 'Courriel', [[$emailCga, Role::CgaManager]], email: 'gerant@cga-courriel.demo');
         $this->invitee($dck);
         $this->formerMember($bouake);
         $this->onlineMember($dck);
