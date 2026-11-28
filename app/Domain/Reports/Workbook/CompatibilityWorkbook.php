@@ -3,6 +3,7 @@
 namespace App\Domain\Reports\Workbook;
 
 use App\Domain\Documents\Support\DocumentFormat;
+use App\Support\Spreadsheets\FormulaGuard;
 use Carbon\CarbonImmutable;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -121,7 +122,7 @@ final class CompatibilityWorkbook
             }
             foreach ($lines === [] ? [[]] : $lines as $offset => $line) {
                 foreach ($columns as $column => $variable) {
-                    $sheet->setCellValue($column.($row + $offset), $line[$variable] ?? '');
+                    $sheet->setCellValue($column.($row + $offset), FormulaGuard::cell($line[$variable] ?? ''));
                 }
             }
         }
@@ -216,7 +217,7 @@ final class CompatibilityWorkbook
             }
             $sheet->setCellValue('A'.$row, $i + 1);
             foreach ($layout['columns'] as $column => $field) {
-                $sheet->setCellValue($column.$row, self::cell($rows[$i] ?? [], $field));
+                $sheet->setCellValue($column.$row, FormulaGuard::cell(self::cell($rows[$i] ?? [], $field)));
             }
         }
 
@@ -252,7 +253,7 @@ final class CompatibilityWorkbook
             foreach ($rows as $i => $row) {
                 $name = $row['tax_office']['name'] ?? (string) __('report.no_tax_office');
                 foreach ([$table['tee'], $table['rme']] as [$nameColumn, $valueColumn, $field]) {
-                    $sheet->setCellValue($nameColumn.($first + $i), $name);
+                    $sheet->setCellValue($nameColumn.($first + $i), FormulaGuard::cell($name));
                     $sheet->setCellValue($valueColumn.($first + $i), (int) ($row[$field] ?? 0));
                 }
             }
@@ -277,11 +278,11 @@ final class CompatibilityWorkbook
                     continue;
                 }
                 if (preg_match('/^\$\{([a-z0-9_]+)\}$/', $text, $match) === 1) {
-                    $sheet->getCell($coordinate)->setValue($values[$match[1]] ?? '');
+                    $sheet->getCell($coordinate)->setValue(FormulaGuard::cell($values[$match[1]] ?? ''));
 
                     continue;
                 }
-                $sheet->getCell($coordinate)->setValue((string) preg_replace_callback(self::MARKER, static fn (array $m): string => (string) ($values[$m[1]] ?? ''), $text));
+                $sheet->getCell($coordinate)->setValue(FormulaGuard::cell((string) preg_replace_callback(self::MARKER, static fn (array $m): string => (string) ($values[$m[1]] ?? ''), $text)));
             }
         }
     }

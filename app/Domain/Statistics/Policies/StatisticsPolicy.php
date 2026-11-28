@@ -51,9 +51,13 @@ class StatisticsPolicy
         return $this->viewNational($user) && $this->context->allows('exports.run');
     }
 
-    public function refresh(User $user): bool
+    /**
+     * « Actualiser » dans l'espace de la route appelée seulement : /network pour un agent du CNCGA, /cga pour un
+     * agent d'un CGA (02-TRD §6.7, A01).
+     */
+    public function refresh(User $user, OrganizationType $space): bool
     {
-        return $this->agentOf(OrganizationType::Cncga) || $this->agentOf(OrganizationType::Cga);
+        return $this->agentOf($space);
     }
 
     private function agentOf(OrganizationType $type): bool

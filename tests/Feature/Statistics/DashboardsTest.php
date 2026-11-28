@@ -371,6 +371,14 @@ describe('bouton « Actualiser »', function () {
         dashSpace($member)->postJson('/api/v1/cga/statistics/refresh')->assertForbidden();
     });
 
+    it('02-TRD §6.7 A01 : refuse l\'actualisation d\'un autre espace que celui de la personne', function () {
+        Queue::fake();
+
+        dashSpace($this->manager)->postJson('/api/v1/network/statistics/refresh')->assertForbidden();
+        dashSpace($this->president)->postJson('/api/v1/cga/statistics/refresh')->assertForbidden();
+        Queue::assertNothingPushed();
+    });
+
     it('le Job recalcule le CGA, et journalise puis relance une erreur', function () {
         (new RefreshStatisticsJob($this->cga->id))->handle(app(RefreshNetworkStats::class));
         expect(DB::table('stat_org_daily')->where('organization_id', $this->cga->id)->count())->toBe(90);

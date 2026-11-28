@@ -1,0 +1,43 @@
+env:
+  contexts:
+    - name: cga-api-local
+      urls:
+        - http://127.0.0.1:8010
+      includePaths:
+        - http://127.0.0.1:8010.*
+  parameters:
+    failOnError: false
+    failOnWarning: false
+    progressToStdout: true
+jobs:
+  - type: openapi
+    parameters:
+      apiFile: .//api.json
+      targetUrl: http://127.0.0.1:8010/api
+      context: cga-api-local
+  - type: requestor
+    requests:
+      - url: http://127.0.0.1:8010/api/health
+        method: GET
+      - url: http://127.0.0.1:8010/sanctum/csrf-cookie
+        method: GET
+      - url: http://127.0.0.1:8010/up
+        method: GET
+      - url: http://127.0.0.1:8010/docs/api
+        method: GET
+      - url: http://127.0.0.1:8010/
+        method: GET
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 10
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: ./
+      reportFile: zap-api-local.html
+      reportTitle: CGA Connect - scan ZAP baseline de l'API (local)
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: ./
+      reportFile: zap-api-local.json
