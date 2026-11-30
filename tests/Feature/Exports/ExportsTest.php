@@ -151,6 +151,18 @@ describe('exports d\'un CGA (F-EXP-01, RG-SEC-06)', function () {
         exportSpace($owner)->postJson('/api/v1/cga/exports', ['type' => 'members'])->assertForbidden();
     });
 
+    it('02-TRD §6.7 A05 : une saisie qui commence par = + - @ n\'est jamais une formule dans l\'export ; un téléphone reste tel quel', function () {
+        Member::factory()->active()->create(['organization_id' => $this->cga->id, 'company_name' => '=HYPERLINK("http://pirate.example","Cliquer")', 'sigle' => '@SUM(1+1)', 'phone' => '+2250707070707', 'adhesion_date' => '2026-01-15']);
+
+        $sheet = exportSheets(exportOf(exportSpace($this->manager), '/api/v1/cga/exports', ['type' => 'members']))['Adhérents'];
+        $headers = $sheet[0];
+        $line = collect(array_slice($sheet, 1))->first(fn (array $row): bool => str_contains((string) $row[array_search('Raison sociale', $headers, true)], 'HYPERLINK'));
+
+        expect($line[array_search('Raison sociale', $headers, true)])->toBe('\'=HYPERLINK("http://pirate.example","Cliquer")')
+            ->and($line[array_search('Sigle', $headers, true)])->toBe('\'@SUM(1+1)')
+            ->and($line[array_search('Téléphone', $headers, true)])->toBe('+2250707070707');
+    });
+
     it('exporte les préoccupations reçues, les échéances et les inscrits aux formations du centre', function () {
         Concern::factory()->create(['organization_id' => $this->cga->id, 'member_id' => $this->tee->id, 'subject' => 'Question TVA', 'created_at' => '2026-03-02 09:00:00']);
         Concern::factory()->create(['organization_id' => $this->cga->id, 'member_id' => $this->cabinet->id, 'subject' => 'Question du Cabinet', 'created_at' => '2026-03-03 09:00:00']);

@@ -3,6 +3,7 @@
 namespace App\Domain\Reports\Workbook;
 
 use App\Domain\Documents\Templates\IncompleteTemplateDataException;
+use App\Support\Spreadsheets\FormulaGuard;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\RichText\RichText;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
@@ -41,7 +42,7 @@ class OfficialWorkbookFiller
                 if ($text === null || preg_match(self::MARKER, $text) !== 1) {
                     continue;
                 }
-                $sheet->getCell($coordinate)->setValue($this->replace($text, $values, $missing));
+                $sheet->getCell($coordinate)->setValue(FormulaGuard::cell($this->replace($text, $values, $missing)));
             }
         }
 
@@ -71,7 +72,7 @@ class OfficialWorkbookFiller
 
         foreach ($lines as $offset => $line) {
             foreach ($columns as $column => $variable) {
-                $sheet->setCellValue($column.($firstRow + $offset), $line[$variable] ?? '');
+                $sheet->setCellValue($column.($firstRow + $offset), FormulaGuard::cell($line[$variable] ?? ''));
             }
         }
     }

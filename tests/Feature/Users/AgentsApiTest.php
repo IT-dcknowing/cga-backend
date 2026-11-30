@@ -138,6 +138,19 @@ describe('invitation d\'un agent (F-ORG-09)', function () {
             ->assertUnprocessable()->assertJsonPath('errors.email.0', 'Une adresse e-mail est nécessaire pour envoyer l\'invitation par e-mail.');
     });
 
+    it('refuse un e-mail déjà pris à la casse près, et stocke le nouvel e-mail en minuscules (décision 0020)', function () {
+        User::factory()->create(['email' => 'pris@centre.ci']);
+        $manager = gerant();
+
+        inSpace($manager)->postJson('/api/v1/cga/users', agentInvitation(['channel' => 'email', 'email' => 'PRIS@Centre.ci']))
+            ->assertUnprocessable()->assertJsonValidationErrors('email');
+
+        $id = inSpace($manager)->postJson('/api/v1/cga/users', agentInvitation(['channel' => 'email', 'email' => 'Awa.Kone@Centre.ci']))
+            ->assertCreated()->json('data.id');
+
+        expect(User::query()->findOrFail($id)->email)->toBe('awa.kone@centre.ci');
+    });
+
     it('valide l\'identité, le canal et les rôles attribuables dans l\'espace', function () {
         $manager = gerant();
         User::factory()->create(['email' => 'pris@centre.ci']);

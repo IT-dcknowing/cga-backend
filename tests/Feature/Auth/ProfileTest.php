@@ -75,6 +75,13 @@ describe('identité', function () {
         profileCall('PATCH', '', ['first_name' => 'Awa', 'last_name' => 'Koné', 'email' => null])->assertOk()->assertJsonPath('data.user.email', null);
     });
 
+    it('enregistre l\'e-mail en minuscules, pour que la connexion par e-mail le retrouve (décision 0020)', function () {
+        profileCall('PATCH', '', ['first_name' => 'Awa', 'last_name' => 'Koné', 'email' => '  Awa.Kone@CGA.ci '])
+            ->assertOk()->assertJsonPath('data.user.email', 'awa.kone@cga.ci');
+
+        expect($this->user->fresh()->email)->toBe('awa.kone@cga.ci');
+    });
+
     it('refuse un e-mail déjà pris par un autre compte, quelle que soit la casse', function () {
         User::factory()->create(['email' => 'pris@cga.ci']);
 

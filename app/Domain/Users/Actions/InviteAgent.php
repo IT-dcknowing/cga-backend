@@ -88,7 +88,8 @@ class InviteAgent
      */
     private function createUser(AgentIdentity $identity, string $phone): User
     {
-        if ($identity->email !== null && User::query()->where('email', $identity->email)->exists()) {
+        // Les e-mails sont stockés en minuscules (User::email()) : un doublon à la casse près est refusé (422).
+        if ($identity->email !== null && User::query()->where('email', mb_strtolower(trim($identity->email)))->exists()) {
             throw ValidationException::withMessages(['email' => __('validation.unique', ['attribute' => __('validation.attributes.email')])]);
         }
 

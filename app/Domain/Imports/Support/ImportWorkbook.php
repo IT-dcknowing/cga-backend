@@ -3,6 +3,7 @@
 namespace App\Domain\Imports\Support;
 
 use App\Domain\Imports\Contracts\SpreadsheetLayout;
+use App\Support\Spreadsheets\FormulaGuard;
 use Generator;
 use Illuminate\Support\Str;
 use OpenSpout\Common\Entity\Row;
@@ -156,8 +157,9 @@ final class ImportWorkbook
             $sheet->setColumnWidth(40, 3);
             $sheet->setColumnWidth(100, 4);
             $writer->addRow(Row::fromValuesWithStyle([__('imports.report.row'), __('imports.report.status'), $labelHeader, __('imports.report.messages')], new Style(fontBold: true)));
+            // Les cellules du fichier déposé y sont recopiées : aucune ne devient une formule (02-TRD §6.7, A05).
             foreach ($lines as $line) {
-                $writer->addRow(Row::fromValues($line));
+                $writer->addRow(Row::fromValues(FormulaGuard::row($line)));
             }
 
             $writer->addNewSheetAndMakeItCurrent()->setName(__('imports.report.summary'));

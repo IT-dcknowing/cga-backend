@@ -30,3 +30,10 @@ Thumbs.db
 
 # Rapports de couverture et de tests (CI)
 /build
+
+# Exports de la base de données (données personnelles, empreintes de mots de passe) et archives locales :
+# jamais dans le dépôt (02-TRD §6.7). Les sauvegardes passent par la procédure du 9.1, hors dépôt.
+/database/backup_*.sql
+/database/*.dump
+/database/*.zip
+/database/seeders/*.zip

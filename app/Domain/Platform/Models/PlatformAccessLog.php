@@ -58,4 +58,3 @@ class PlatformAccessLog extends Model
         return $this->belongsTo(Organization::class, 'organization_id');
     }
 }
-

@@ -2,6 +2,7 @@
 
 use App\Domain\Auth\Http\Middleware\ExpireSessions;
 use App\Support\Http\ApiErrorMapper;
+use App\Support\Http\SecurityHeaders;
 use App\Support\Logging\LogActivity;
 use App\Support\Logging\RequestContext;
 use App\Support\Tenancy\ResolveTenant;
@@ -23,6 +24,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Toute requête est journalisée, lectures comprises, avec son X-Request-Id (02-TRD §6.5).
         $middleware->prepend(LogActivity::class);
+
+        // En-têtes de sécurité sur chaque réponse, erreurs comprises (02-TRD §6.7, A02).
+        $middleware->append(SecurityHeaders::class);
 
         // Le SPA s'authentifie par le cookie de session de Sanctum, avec le jeton CSRF (02-TRD §6.1).
         $middleware->statefulApi();

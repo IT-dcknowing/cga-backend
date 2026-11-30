@@ -1,16 +1,12 @@
 <?php
 
-use App\Domain\Organizations\Enums\OrganizationType;
+use App\Domain\Members\Models\Member;
 use App\Domain\Organizations\Models\Organization;
 use App\Domain\Platform\Actions\RecordPlatformAccess;
-use App\Domain\Platform\Models\PlatformAccessLog;
 use App\Domain\Users\Enums\MembershipStatus;
 use App\Domain\Users\Enums\Role;
-use App\Domain\Users\Enums\UserStatus;
 use App\Domain\Users\Models\Membership;
 use App\Domain\Users\Models\User;
-use App\Support\Tenancy\TenantContext;
-use Carbon\CarbonImmutable;
 
 function createTestUserWithRole(Role $role, ?Organization $org = null): array
 {
@@ -82,7 +78,8 @@ test('RG-SEC-04 : un CGA peut consulter et exporter le journal des acces techniq
 
     $response->assertStatus(200)
         ->assertJsonCount(1, 'data')
-        ->assertJsonPath('data.0.reason', 'Diagnostic comptable');
+        ->assertJsonPath('data.0.reason', 'Diagnostic comptable')
+        ->assertJsonPath('data.0.admin_name', $admin->fullName());
 
     // Le CGA exporte son journal en CSV
     $exportResponse = inSpace($cgaMem)
@@ -90,6 +87,42 @@ test('RG-SEC-04 : un CGA peut consulter et exporter le journal des acces techniq
 
     $exportResponse->assertStatus(200);
     expect($exportResponse->headers->get('content-type'))->toContain('text/csv');
-    expect($exportResponse->streamedContent())->toContain('Diagnostic comptable');
+    expect($exportResponse->streamedContent())->toContain('Diagnostic comptable')->toContain($admin->fullName());
     expect($exportResponse->streamedContent())->not->toContain('Autre diagnostic chez un confrère');
+});
+
+test('RG-SEC-04 et 02-TRD §6.7 : l\'administrateur filtre le journal par CGA ; filtre et pagination valides', function (): void {
+    [$admin, $adminMem] = createTestUserWithRole(Role::PlatformAdmin);
+    [, , $cgaOrg] = createTestUserWithRole(Role::CgaManager);
+    [, , $otherOrg] = createTestUserWithRole(Role::CgaManager);
+    app(RecordPlatformAccess::class)->execute($admin, $cgaOrg, 'Diagnostic comptable', '/cga/members', now()->toImmutable());
+    app(RecordPlatformAccess::class)->execute($admin, $otherOrg, 'Autre diagnostic', '/cga/reports', now()->toImmutable());
+
+    inSpace($adminMem)->getJson('/api/v1/platform/access-logs?organization_id='.$cgaOrg->id.'&per_page=10')
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.organization_name', $cgaOrg->name)
+        ->assertJsonPath('data.0.admin_name', $admin->fullName());
+    inSpace($adminMem)->getJson('/api/v1/platform/access-logs')->assertOk()->assertJsonCount(2, 'data');
+    inSpace($adminMem)->getJson('/api/v1/platform/access-logs?organization_id=pas-un-ulid&per_page=100000')
+        ->assertUnprocessable()->assertJsonValidationErrors(['organization_id', 'per_page']);
+});
+
+test('RG-SEC-04 et 02-TRD §6.7 A01 : un adherent du CGA n\'obtient pas le journal des acces techniques', function (): void {
+    [$admin] = createTestUserWithRole(Role::PlatformAdmin);
+    [, , $cgaOrg] = createTestUserWithRole(Role::CgaManager);
+    app(RecordPlatformAccess::class)->execute($admin, $cgaOrg, 'Diagnostic comptable', '/cga/members', now()->toImmutable());
+    $member = Membership::factory()->role(Role::MemberOwner)->create(['organization_id' => $cgaOrg->id, 'member_id' => Member::factory()->active()->create(['organization_id' => $cgaOrg->id])->id]);
+
+    inSpace($member)->getJson('/api/v1/cga/support-access-logs')->assertForbidden();
+    inSpace($member)->get('/api/v1/cga/support-access-logs/export')->assertForbidden();
+});
+
+test('02-TRD §6.7 A05 : un motif qui commence par = n\'est pas une formule dans le journal exporte', function (): void {
+    [$admin] = createTestUserWithRole(Role::PlatformAdmin);
+    [, $cgaMem, $cgaOrg] = createTestUserWithRole(Role::CgaManager);
+    app(RecordPlatformAccess::class)->execute($admin, $cgaOrg, '=HYPERLINK("http://pirate.example")', '/cga/members', now()->toImmutable());
+
+    expect(inSpace($cgaMem)->get('/api/v1/cga/support-access-logs/export')->streamedContent())
+        ->toContain('"\'=HYPERLINK(""http://pirate.example"")"');
 });

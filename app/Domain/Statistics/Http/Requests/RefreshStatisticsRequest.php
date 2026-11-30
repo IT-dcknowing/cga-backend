@@ -2,6 +2,7 @@
 
 namespace App\Domain\Statistics\Http\Requests;
 
+use App\Domain\Organizations\Enums\OrganizationType;
 use App\Domain\Statistics\Models\StatOrgDaily;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
@@ -14,7 +15,9 @@ class RefreshStatisticsRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return Gate::allows('refresh', StatOrgDaily::class);
+        $space = $this->routeIs('network.*') ? OrganizationType::Cncga : OrganizationType::Cga;
+
+        return Gate::allows('refresh', [StatOrgDaily::class, $space]);
     }
 
     /**

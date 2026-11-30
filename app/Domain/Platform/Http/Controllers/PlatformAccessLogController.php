@@ -6,13 +6,15 @@ use App\Domain\Organizations\Enums\OrganizationType;
 use App\Domain\Organizations\Models\Organization;
 use App\Domain\Platform\Actions\RecordPlatformAccess;
 use App\Domain\Platform\Http\Requests\CreatePlatformAccessLogRequest;
+use App\Domain\Platform\Http\Requests\ListPlatformAccessLogsRequest;
 use App\Domain\Platform\Http\Resources\PlatformAccessLogResource;
 use App\Domain\Platform\Models\PlatformAccessLog;
 use App\Domain\Users\Enums\Role;
+use App\Support\Config\SettingsService;
 use App\Support\Http\BaseApiController;
+use App\Support\Spreadsheets\FormulaGuard;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -24,10 +26,10 @@ class PlatformAccessLogController extends BaseApiController
     /**
      * Liste des accès support subis par le CGA actif (RG-SEC-04).
      */
-    public function indexForCga(Request $request, TenantContext $tenant): mixed
+    public function indexForCga(ListPlatformAccessLogsRequest $request, TenantContext $tenant, SettingsService $settings): mixed
     {
-        return $this->handle(function () use ($tenant, $request): AnonymousResourceCollection {
-            if (! $tenant->has() || $tenant->organizationType() !== OrganizationType::Cga) {
+        return $this->handle(function () use ($tenant, $request, $settings): AnonymousResourceCollection {
+            if (! $tenant->has() || $tenant->organizationType() !== OrganizationType::Cga || $tenant->memberId() !== null) {
                 abort(403, 'Accès réservé aux agents d\'un CGA.');
             }
 
@@ -37,7 +39,7 @@ class PlatformAccessLogController extends BaseApiController
                 ->with(['adminUser'])
                 ->where('organization_id', $orgId)
                 ->orderByDesc('started_at')
-                ->paginate((int) $request->input('per_page', 25));
+                ->paginate($request->perPage($settings));
 
             return PlatformAccessLogResource::collection($logs);
         }, 'cga.support_logs.index');
@@ -49,7 +51,7 @@ class PlatformAccessLogController extends BaseApiController
     public function exportForCga(TenantContext $tenant): mixed
     {
         return $this->handle(function () use ($tenant): StreamedResponse {
-            if (! $tenant->has() || $tenant->organizationType() !== OrganizationType::Cga) {
+            if (! $tenant->has() || $tenant->organizationType() !== OrganizationType::Cga || $tenant->memberId() !== null) {
                 abort(403, 'Accès réservé aux agents d\'un CGA.');
             }
 
@@ -69,14 +71,14 @@ class PlatformAccessLogController extends BaseApiController
                 fputcsv($out, ['ID', 'Date début', 'Date fin', 'Administrateur', 'Motif', 'Route / Module'], ';');
 
                 foreach ($logs as $log) {
-                    fputcsv($out, [
+                    fputcsv($out, FormulaGuard::row([
                         $log->id,
                         $log->started_at->format('d/m/Y H:i:s'),
                         $log->ended_at?->format('d/m/Y H:i:s') ?? 'En cours',
-                        $log->adminUser?->full_name ?? 'Inconnu',
+                        $log->adminUser->fullName(),
                         $log->reason,
                         $log->route ?? 'Non spécifiée',
-                    ], ';');
+                    ]), ';');
                 }
 
                 fclose($out);
@@ -89,20 +91,20 @@ class PlatformAccessLogController extends BaseApiController
     /**
      * Liste globale des accès support pour l'espace plateforme.
      */
-    public function indexForPlatform(Request $request, TenantContext $tenant): mixed
+    public function indexForPlatform(ListPlatformAccessLogsRequest $request, TenantContext $tenant, SettingsService $settings): mixed
     {
-        return $this->handle(function () use ($request, $tenant): AnonymousResourceCollection {
+        return $this->handle(function () use ($request, $tenant, $settings): AnonymousResourceCollection {
             if (! $tenant->has() || $tenant->role() !== Role::PlatformAdmin) {
                 abort(403, 'Accès réservé à l\'administrateur de la plateforme.');
             }
 
             $query = PlatformAccessLog::query()->with(['adminUser', 'organization']);
 
-            if ($orgId = $request->input('organization_id')) {
-                $query->where('organization_id', $orgId);
+            if ($request->organizationId() !== null) {
+                $query->where('organization_id', $request->organizationId());
             }
 
-            $logs = $query->orderByDesc('started_at')->paginate((int) $request->input('per_page', 25));
+            $logs = $query->orderByDesc('started_at')->paginate($request->perPage($settings));
 
             return PlatformAccessLogResource::collection($logs);
         }, 'platform.logs.index');
@@ -130,4 +132,3 @@ class PlatformAccessLogController extends BaseApiController
         }, 'platform.logs.store');
     }
 }
-
