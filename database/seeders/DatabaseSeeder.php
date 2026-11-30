@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             ReferentialSeeder::class,
             TemplateSeeder::class,
             ObligationCatalogSeeder::class,
+            BankingPieceTypeSeeder::class,
         ]);
 
         if (config('cga.seed.demo.enabled') === true) {

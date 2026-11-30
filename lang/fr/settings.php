@@ -14,6 +14,7 @@ return [
 
     'groups' => [
         'agreements' => 'Agréments',
+        'banking' => 'Bancabilité',
         'campaign' => 'Envois groupés',
         'closing' => 'Campagne de clôture',
         'concerns' => 'Préoccupations',
@@ -49,6 +50,11 @@ return [
 
     'labels' => [
         'agreements.alert_months' => 'Alertes avant l\'échéance d\'un agrément (mois)',
+        'banking.compliance_scale' => 'Grille du niveau de conformité déclaré (points)',
+        'banking.consent_text' => 'Texte du consentement présenté à l\'adhérent',
+        'banking.criteria' => 'Critères, sous-critères et poids du score',
+        'banking.grades' => 'Seuils des notes A et B',
+        'banking.seniority' => 'Ancienneté donnant 100 % et note intermédiaire',
         'campaign.approval_threshold' => 'Destinataires au-delà desquels le gérant valide un envoi',
         'closing.calendar' => 'Calendrier de clôture par défaut (pièces, régularisation, finalisation)',
         'closing.filing_date' => 'Date de dépôt légal des états financiers',
@@ -139,6 +145,11 @@ return [
     ],
 
     'help' => [
+        'banking.criteria' => 'Solvabilité / poids économique, conformité, assiduité / réactivité, avis bancaire : la somme des poids des critères, et celle des sous-critères de chaque critère, doit faire 100 (RG-BNK-03). Tranches de chiffre d\'affaires provisoires, à fixer avec les banques. Une modification ne recalcule pas les scores passés (RG-BNK-04).',
+        'banking.grades' => 'Note A à partir du premier seuil, B à partir du second, C en dessous ; le seuil B est inférieur au seuil A.',
+        'banking.compliance_scale' => 'Points donnés au niveau de conformité déclaré par le CGA (sous-critère de la conformité).',
+        'banking.seniority' => 'Paramètre réservé : il n\'entre dans aucun critère du score tant que le CNCGA ne l\'a pas rattaché à un critère (décision 0022).',
+        'banking.consent_text' => 'Texte provisoire, à valider par le CNCGA. Chaque consentement garde le texte accepté (RG-BNK-01).',
         'report.increase_rule' => 'Base de comparaison (montant annuel dû N / N-1, dû du trimestre / même trimestre N-1, chiffre d\'affaires N / N-1), hausse minimale en %, montant après ou avant abattement (RG-RPT-08). Chaque version de rapport garde la règle de sa génération.',
         'report.reminder_offsets' => 'Jours négatifs avant la date limite J, positifs après : par défaut J-15, J-5 et J+5 (RG-RPT-06).',
         'report.legal_offset_days' => 'Le lendemain de J + ce délai, un rapport non transmis passe « hors délai réglementaire » (RG-RPT-07).',
