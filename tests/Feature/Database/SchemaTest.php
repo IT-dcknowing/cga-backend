@@ -5,6 +5,7 @@ use App\Domain\Organizations\Models\Organization;
 use App\Domain\Users\Enums\Role;
 use App\Domain\Users\Models\Membership;
 use App\Domain\Users\Models\User;
+use App\Support\Database\Extensions;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -35,10 +36,26 @@ it('crée les tables du socle', function (string $table) {
     'audit_logs', 'settings', 'sequences', 'platform_access_logs', 'cache', 'jobs', 'failed_jobs',
 ]);
 
-it('active les extensions pg_trgm, unaccent et citext', function () {
-    $extensions = collect(DB::select('select extname from pg_extension'))->pluck('extname');
+it('n\'exige aucune extension : citext n\'est plus utilisée, unaccent et pg_trgm restent facultatives (décision 0020)', function () {
+    $citextColumns = DB::table('information_schema.columns')
+        ->where('table_schema', DB::raw('current_schema()'))
+        ->where('udt_name', 'citext')
+        ->count();
 
-    expect($extensions)->toContain('pg_trgm', 'unaccent', 'citext');
+    expect($citextColumns)->toBe(0)
+        ->and(array_keys(Extensions::OPTIONAL))->toBe(['unaccent', 'pg_trgm']);
+
+    // Avec pg_trgm installée, l'index de recherche des dossiers est créé ; sans elle, la recherche
+    // passe par le repli en SQL standard.
+    if (Extensions::installed('pg_trgm')) {
+        expect(DB::table('pg_indexes')->where('indexname', 'members_search_text_trgm')->exists())->toBeTrue();
+    }
+});
+
+it('rend l\'e-mail d\'un utilisateur unique quelle que soit la casse, sans citext (décision 0020)', function () {
+    DB::table('users')->insert(['id' => newUlid(), 'first_name' => 'A', 'last_name' => 'B', 'phone' => '+2250701010101', 'email' => 'awa@cga.ci', 'status' => 'active', 'created_at' => now(), 'updated_at' => now()]);
+
+    rejectedByDatabase(fn () => DB::table('users')->insert(['id' => newUlid(), 'first_name' => 'C', 'last_name' => 'D', 'phone' => '+2250702020202', 'email' => 'AWA@cga.ci', 'status' => 'active', 'created_at' => now(), 'updated_at' => now()]));
 });
 
 it('identifie les tables métier par un ULID, jamais par un numéro séquentiel', function (string $table) {

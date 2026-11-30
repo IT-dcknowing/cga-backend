@@ -18,6 +18,7 @@
 |
 */
 
+use App\Domain\Banking\Composers\BankingFileComposer;
 use App\Domain\Documents\Composers\InvoiceComposer;
 use App\Domain\Documents\Composers\MembershipCertificateComposer;
 use App\Domain\Documents\Composers\MembershipContractComposer;
@@ -269,6 +270,27 @@ return [
             'variables' => [
                 'cga_name', 'brochure_year', 'coverage_label', 'computed_date', 'tax_revenue_total', 'member_revenue_total',
                 'budget_contribution', 'gdp_contribution', 'members_total', 'members_tee', 'members_rme', 'members_rsi', 'document_date',
+            ],
+        ],
+
+        // Modèle provisoire (la maquette n'en a pas) : dossier bancaire d'un adhérent (F-BNK-06), remis par le CGA à la
+        // banque, avec le cachet de vérification ; critères du score et pièces en lignes répétées.
+        'banking_file' => [
+            'label' => 'Dossier bancaire',
+            'format' => 'docx',
+            'path' => resource_path('templates/banking_file.docx'),
+            'composer' => BankingFileComposer::class,
+            'images' => $signature,
+            'rows' => [
+                'criterion_label' => ['criterion_label', 'criterion_weight', 'criterion_score', 'criterion_points'],
+                'piece_label' => ['piece_label', 'piece_status', 'piece_date'],
+            ],
+            'variables' => [
+                ...$cga, 'cga_address', 'cga_signatory_name', 'cga_signatory_title',
+                'member_name', 'member_legal_form', 'member_ncc', 'member_rccm', 'member_tax_regime', 'member_activities', 'member_address',
+                'score_value', 'score_grade', 'score_date', 'compliance_level', 'bank_opinion', 'dossier_status',
+                'request_bank', 'request_purpose', 'request_amount', 'request_date',
+                'document_place', 'document_date',
             ],
         ],
 

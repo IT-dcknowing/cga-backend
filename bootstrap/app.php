@@ -1,7 +1,9 @@
 <?php
 
 use App\Domain\Auth\Http\Middleware\ExpireSessions;
+use App\Domain\Banking\Http\Middleware\EnsureBankingEnabled;
 use App\Support\Http\ApiErrorMapper;
+use App\Support\Http\SecurityHeaders;
 use App\Support\Logging\LogActivity;
 use App\Support\Logging\RequestContext;
 use App\Support\Tenancy\ResolveTenant;
@@ -24,6 +26,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // Toute requête est journalisée, lectures comprises, avec son X-Request-Id (02-TRD §6.5).
         $middleware->prepend(LogActivity::class);
 
+        // En-têtes de sécurité sur chaque réponse, erreurs comprises (02-TRD §6.7, A02).
+        $middleware->append(SecurityHeaders::class);
+
         // Le SPA s'authentifie par le cookie de session de Sanctum, avec le jeton CSRF (02-TRD §6.1).
         $middleware->statefulApi();
 
@@ -41,7 +46,9 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Routes métier : espace actif obligatoire, chargé dans TenantContext (02-TRD §6.2), avant de
         // chercher les objets de la route : un objet cloisonné n'est cherché que dans l'espace actif.
-        $middleware->alias(['tenant' => ResolveTenant::class]);
+        // Module de bancabilité : invisible (404) dans un CGA où le CNCGA ne l'a pas activé (RG-BNK-00).
+        // Un seul appel : alias() remplace la liste des alias.
+        $middleware->alias(['tenant' => ResolveTenant::class, 'banking' => EnsureBankingEnabled::class]);
         $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: ResolveTenant::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

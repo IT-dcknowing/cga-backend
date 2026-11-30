@@ -15,6 +15,7 @@ return [
 
     'title' => ':type — :member',
     'certificate_title' => ':type :year — :member',
+    'banking_file_title' => 'Dossier bancaire — :member (:date)',
     'empty' => '—',
     'amount' => ':amount FCFA',
     'amount_words' => ':words francs CFA',

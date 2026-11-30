@@ -639,4 +639,58 @@ return [
         'other' => 'Autre',
     ],
 
+    // Bancabilité (PRD M18, décision 0022).
+    'consent_method' => [
+        'online' => 'En ligne par l’adhérent',
+        'written' => 'Accord écrit déposé par le CGA',
+    ],
+
+    'banking_piece_status' => [
+        'available' => 'Disponible',
+        'missing' => 'Manquante',
+        'expired' => 'Expirée',
+    ],
+
+    'piece_source' => [
+        'upload' => 'Déposée',
+        'automatic' => 'Automatique',
+    ],
+
+    'grade' => [
+        'A' => 'A',
+        'B' => 'B',
+        'C' => 'C',
+    ],
+
+    'bank_opinion' => [
+        'favorable' => 'Favorable',
+        'reserved' => 'Réservé',
+        'unfavorable' => 'Défavorable',
+    ],
+
+    'compliance_level' => [
+        'compliant' => 'Conforme',
+        'partial' => 'Partiellement conforme',
+        'non_compliant' => 'Non conforme',
+    ],
+
+    'bank_agreement_status' => [
+        'signed' => 'Convention signée',
+        'negotiating' => 'En négociation',
+        'to_approach' => 'À approcher',
+    ],
+
+    'financing_status' => [
+        'preparing' => 'En préparation',
+        'submitted' => 'Déposée',
+        'granted' => 'Accordée',
+        'rejected' => 'Rejetée',
+    ],
+
+    'dossier_status' => [
+        'complete' => 'Complet',
+        'incomplete' => 'Incomplet',
+        'expired' => 'Pièces expirées',
+    ],
+
 ];

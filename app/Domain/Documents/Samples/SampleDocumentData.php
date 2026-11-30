@@ -103,6 +103,10 @@ class SampleDocumentData
                 'payment_date' => '20 octobre 2026', 'payment_method' => 'Espèces', 'payment_reference' => '—'],
             'report_transmission_slip' => [...$cga, 'report_label' => 'T3 2026', 'report_period' => 'du 1er juillet 2026 au 30 septembre 2026',
                 'report_version' => 'V1', 'transmission_date' => '20 octobre 2026', 'transmission_mode' => 'Dépôt physique', 'transmission_reference' => 'DEP-EXEMPLE-0001'],
+            'banking_file' => [...$cga, ...array_intersect_key($member, array_flip(['member_name', 'member_legal_form', 'member_ncc', 'member_rccm', 'member_tax_regime', 'member_activities', 'member_address'])),
+                'score_value' => '72 / 100', 'score_grade' => 'B', 'score_date' => '20 octobre 2026', 'compliance_level' => 'Partiellement conforme',
+                'bank_opinion' => 'Favorable', 'dossier_status' => 'Incomplet', 'request_bank' => 'BANQUE EXEMPLE', 'request_purpose' => 'Fonds de roulement',
+                'request_amount' => '5 000 000 FCFA', 'request_date' => '20 octobre 2026'],
             'statistics_brochure' => ['cga_name' => 'COLLECTIF EXEMPLE DES CGA', 'brochure_year' => '2026', 'coverage_label' => 'Sur la base de 20 CGA abonnés sur 111',
                 'computed_date' => '31 décembre 2026', 'tax_revenue_total' => '1 250 000 000 FCFA', 'member_revenue_total' => '85 000 000 000 FCFA',
                 'budget_contribution' => '0,04 %', 'gdp_contribution' => 'Non disponible — saisir les références 2026', 'members_total' => '4 200',
@@ -124,6 +128,18 @@ class SampleDocumentData
                 ['line_label' => 'Droit d\'adhésion', 'line_amount' => '25 000 FCFA'],
                 ['line_label' => 'Honoraires du 01/10/2026 au 31/10/2026', 'line_amount' => '15 000 FCFA'],
             ]];
+        }
+        if ($type === 'banking_file') {
+            return [
+                'criterion_label' => [
+                    ['criterion_label' => 'Solvabilité / poids économique', 'criterion_weight' => '60 %', 'criterion_score' => '75 / 100', 'criterion_points' => '45'],
+                    ['criterion_label' => 'Avis bancaire', 'criterion_weight' => '10 %', 'criterion_score' => '100 / 100', 'criterion_points' => '10'],
+                ],
+                'piece_label' => [
+                    ['piece_label' => 'RCCM et statuts', 'piece_status' => 'Disponible', 'piece_date' => '02/01/2026'],
+                    ['piece_label' => 'Attestation CNPS', 'piece_status' => 'Expirée', 'piece_date' => 'Valable jusqu\'au 01/09/2026'],
+                ],
+            ];
         }
         if ($type === 'statistics_brochure') {
             return [

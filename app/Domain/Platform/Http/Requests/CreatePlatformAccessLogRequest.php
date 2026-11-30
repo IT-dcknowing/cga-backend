@@ -25,4 +25,3 @@ class CreatePlatformAccessLogRequest extends FormRequest
         ];
     }
 }
-

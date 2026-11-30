@@ -3,6 +3,9 @@
 namespace Tests\Support;
 
 use App\Domain\Announcements\Models\Announcement;
+use App\Domain\Banking\Models\Bank;
+use App\Domain\Banking\Models\BankingPieceType;
+use App\Domain\Banking\Models\FinancingRequest;
 use App\Domain\Closing\Models\ClosingCampaign;
 use App\Domain\Closing\Models\ClosingCampaignItem;
 use App\Domain\Concerns\Models\Concern;
@@ -76,6 +79,9 @@ final class CrossTenantObjects
             },
             Organization::class => static fn (Organization $other): Organization => $other,
             Member::class => static fn (Organization $other): Member => Member::factory()->create(['organization_id' => $other->id]),
+            // Bancabilité (étape 10.2) : partenaire local et demande de financement du CGA B.
+            Bank::class => static fn (Organization $other): Bank => Bank::factory()->create(['organization_id' => $other->id]),
+            FinancingRequest::class => static fn (Organization $other): FinancingRequest => FinancingRequest::factory()->create(['member_id' => Member::factory()->active()->create(['organization_id' => $other->id])->id, 'bank_id' => Bank::factory()->create()->id]),
             BusinessReferrer::class => static fn (Organization $other): BusinessReferrer => BusinessReferrer::factory()->create(['organization_id' => $other->id]),
             // Obligation locale du CGA B (RG-OBL-01) : le catalogue national n'est pas cloisonné, mais une
             // obligation locale n'appartient qu'à son centre.
@@ -171,6 +177,7 @@ final class CrossTenantObjects
             Sector::class => 'Référentiel national ; un secteur proposé n\'est visible que du CGA qui l\'a proposé (RG-REF-01, test dédié).',
             Holiday::class => $referential,
             NationalReference::class => $referential,
+            BankingPieceType::class => 'Pièce du dossier bancaire paramétrée pour tout le réseau par le CNCGA (RG-BNK-03), sans organisation ; un centre ne la modifie pas (403).',
             DocumentTemplate::class => 'Modèle de document du réseau, commun à tous les centres, géré par l\'administrateur de la plateforme (F-ADM-02).',
             MessagingProvider::class => 'Compte d\'envoi de la plateforme (écran « Envois », RG-NOT-05), géré par l\'administrateur seul ; un centre reçoit 403.',
             FailedJob::class => 'Travail en échec des files de la plateforme (écran « Technique », 02-TRD §12.3), géré par l\'administrateur seul ; un centre reçoit 403.',

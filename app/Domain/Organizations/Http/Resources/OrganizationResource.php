@@ -47,6 +47,8 @@ class OrganizationResource extends JsonResource
             'status_label' => $organization->status->label(),
             'suspended_at' => $organization->suspended_at?->toIso8601ZuluString(),
             'suspension_reason' => $organization->suspension_reason,
+            // Module de bancabilité activé pour ce CGA (RG-BNK-00).
+            'banking_enabled' => $organization->banking_enabled,
             'subscription' => [
                 'status' => $organization->subscription_status->value,
                 'status_label' => $organization->subscription_status->label(),
@@ -87,6 +89,7 @@ class OrganizationResource extends JsonResource
                 'change_subscription' => Gate::allows('changeSubscription', $organization),
                 'suspend' => Gate::allows('suspend', $organization),
                 'invite_manager' => Gate::allows('inviteManager', $organization),
+                'manage_banking' => Gate::allows('manageBanking', $organization),
             ],
         ];
     }

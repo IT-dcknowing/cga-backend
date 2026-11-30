@@ -39,6 +39,17 @@ class OrganizationPolicy
         return $this->isCga($organization) && $this->allows('organizations.manage');
     }
 
+    /**
+     * Activer ou désactiver la bancabilité d'un CGA (RG-BNK-00) : le CNCGA ou l'administrateur de la plateforme.
+     */
+    public function manageBanking(User $user, Organization $organization): bool
+    {
+        return $this->isCga($organization)
+            && $this->context->has()
+            && in_array($this->context->organizationType(), [OrganizationType::Cncga, OrganizationType::Platform], true)
+            && $this->allows('organizations.manage');
+    }
+
     public function changeSubscription(User $user, Organization $organization): bool
     {
         return $this->isCga($organization) && $this->allows('organizations.subscription.manage');
