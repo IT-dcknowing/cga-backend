@@ -89,7 +89,8 @@ function parametersFromOtherTenant(RouteDefinition $route, Organization $other):
  */
 function assertIsolated(array $routes): int
 {
-    $cgaA = Organization::factory()->create();
+    // Bancabilité activée pour le CGA A : ses routes répondent au lieu du 404 du module désactivé (RG-BNK-00).
+    $cgaA = Organization::factory()->create(['banking_enabled' => true]);
     $cgaB = Organization::factory()->create();
     $manager = Membership::factory()->role(Role::CgaManager)->create(['organization_id' => $cgaA->id]);
 

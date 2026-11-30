@@ -51,6 +51,7 @@ return [
     'digits_between' => 'Le champ :attribute doit contenir entre :min et :max chiffres.',
     'dimensions' => 'Les dimensions de l\'image :attribute ne sont pas valides.',
     'distinct' => 'Le champ :attribute contient une valeur en double.',
+    'weights_total' => 'La somme des poids de :attribute doit faire :total.',
     'doesnt_contain' => 'Le champ :attribute ne doit contenir aucune des valeurs suivantes : :values.',
     'doesnt_end_with' => 'Le champ :attribute ne doit pas se terminer par l\'une des valeurs suivantes : :values.',
     'doesnt_start_with' => 'Le champ :attribute ne doit pas commencer par l\'une des valeurs suivantes : :values.',

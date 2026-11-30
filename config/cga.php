@@ -376,6 +376,76 @@ return [
             ],
         ],
 
+        // Bancabilité (PRD M18, F-BNK-03 et 08, RG-BNK-03 à 05, décision 0022) : paramétrage commun à tout le réseau,
+        // modifiable par la Présidente et le gestionnaire du CNCGA ; chaque score garde les valeurs utilisées.
+        // Les tranches de chiffre d'affaires et l'ancienneté sont provisoires (à fixer avec les banques).
+        'banking' => [
+            // Critères et poids (somme des poids = 100, et 100 dans chaque critère) ; tranches de CA en F CFA.
+            'criteria' => [
+                'type' => 'array', 'level' => 'network', 'permission' => 'network_settings.manage',
+                'default' => [
+                    'solvency' => [
+                        'weight' => 60,
+                        'sub' => ['revenue_band' => 50, 'tax_recovery' => 50],
+                        'revenue_bands' => [
+                            ['min' => 0, 'score' => 25],
+                            ['min' => 10_000_000, 'score' => 50],
+                            ['min' => 50_000_000, 'score' => 75],
+                            ['min' => 150_000_000, 'score' => 100],
+                        ],
+                    ],
+                    'compliance' => ['weight' => 15, 'sub' => ['pieces' => 50, 'declared_level' => 50]],
+                    'diligence' => ['weight' => 15, 'sub' => ['on_time_filings' => 50, 'fees_up_to_date' => 25, 'closing_pieces_on_time' => 25]],
+                    'bank_opinion' => ['weight' => 10, 'scale' => ['favorable' => 100, 'reserved' => 50, 'unfavorable' => 0, 'none' => 50]],
+                ],
+                'rules' => [
+                    '' => ['array:solvency,compliance,diligence,bank_opinion', 'weights_total:100'],
+                    'solvency' => ['required', 'array:weight,sub,revenue_bands'],
+                    'solvency.weight' => ['required', 'integer', 'min:0', 'max:100'],
+                    'solvency.sub' => ['required', 'array:revenue_band,tax_recovery', 'weights_total:100'],
+                    'solvency.sub.*' => ['integer', 'min:0', 'max:100'],
+                    'solvency.revenue_bands' => ['required', 'array', 'min:1', 'max:20'],
+                    'solvency.revenue_bands.*.min' => ['required', 'integer', 'min:0', 'distinct'],
+                    'solvency.revenue_bands.*.score' => ['required', 'integer', 'min:0', 'max:100'],
+                    'compliance' => ['required', 'array:weight,sub'],
+                    'compliance.weight' => ['required', 'integer', 'min:0', 'max:100'],
+                    'compliance.sub' => ['required', 'array:pieces,declared_level', 'weights_total:100'],
+                    'compliance.sub.*' => ['integer', 'min:0', 'max:100'],
+                    'diligence' => ['required', 'array:weight,sub'],
+                    'diligence.weight' => ['required', 'integer', 'min:0', 'max:100'],
+                    'diligence.sub' => ['required', 'array:on_time_filings,fees_up_to_date,closing_pieces_on_time', 'weights_total:100'],
+                    'diligence.sub.*' => ['integer', 'min:0', 'max:100'],
+                    'bank_opinion' => ['required', 'array:weight,scale'],
+                    'bank_opinion.weight' => ['required', 'integer', 'min:0', 'max:100'],
+                    'bank_opinion.scale' => ['required', 'array:favorable,reserved,unfavorable,none'],
+                    'bank_opinion.scale.*' => ['required', 'integer', 'min:0', 'max:100'],
+                ],
+            ],
+            // Seuils des notes : A à partir de A, B à partir de B, C sinon.
+            'grades' => [
+                'type' => 'array', 'level' => 'network', 'default' => ['A' => 85, 'B' => 65], 'permission' => 'network_settings.manage',
+                'rules' => ['' => ['array:A,B'], 'A' => ['required', 'integer', 'min:1', 'max:100'], 'B' => ['required', 'integer', 'min:0', 'lt:value.A']],
+            ],
+            // Grille du niveau de conformité déclaré par le CGA.
+            'compliance_scale' => [
+                'type' => 'array', 'level' => 'network', 'default' => ['compliant' => 100, 'partial' => 50, 'non_compliant' => 0], 'permission' => 'network_settings.manage',
+                'rules' => ['' => ['array:compliant,partial,non_compliant'], '*' => ['required', 'integer', 'min:0', 'max:100']],
+            ],
+            // Ancienneté donnant 100 % et note intermédiaire (RG-BNK-03) : paramètre réservé, non utilisé par le score
+            // tant que le CNCGA n'a pas dit dans quel critère il entre (décision 0022).
+            'seniority' => [
+                'type' => 'array', 'level' => 'network', 'default' => ['full_score_years' => 3, 'intermediate_score' => 50], 'permission' => 'network_settings.manage',
+                'rules' => ['' => ['array:full_score_years,intermediate_score'], 'full_score_years' => ['required', 'integer', 'min:1', 'max:50'], 'intermediate_score' => ['required', 'integer', 'min:0', 'max:100']],
+            ],
+            // Texte présenté à l'adhérent avant son accord (RG-BNK-01) : provisoire, à valider par le CNCGA ; chaque
+            // consentement garde le texte accepté et son empreinte.
+            'consent_text' => [
+                'type' => 'string', 'level' => 'network', 'permission' => 'network_settings.manage',
+                'default' => 'J\'autorise mon Centre de gestion agréé (CGA) à constituer mon dossier bancaire (pièces justificatives, score de bancabilité, demandes de financement) et à le remettre aux seules banques que je choisis avec lui, pour l\'étude de mes demandes de financement. Le score est une aide à la préparation du dossier : il ne vaut ni décision ni garantie de crédit. Je peux retirer mon accord à tout moment ; mon dossier est alors gelé.',
+                'rules' => ['' => ['string', 'min:20', 'max:5000']],
+            ],
+        ],
+
         // Rapport trimestriel (PRD M09) : règle « cotisation augmentée » du réseau (RG-RPT-08) — base de
         // comparaison (montant annuel dû N / N-1, montant dû du trimestre / même trimestre N-1, chiffre
         // d'affaires de référence N / N-1), hausse minimale en %, montant après ou avant abattement.

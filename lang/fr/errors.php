@@ -170,6 +170,16 @@ return [
     'training_attendance_incomplete' => 'Émargez chaque inscrit avant de clôturer la session (:unmarked restant(s)).',
     'training_evaluation_closed' => 'Seule une personne présente évalue une session clôturée.',
 
+    // Bancabilité (PRD M18, décision 0022)
+    'banking_consent_required' => 'Le consentement de l\'adhérent est requis : sans accord en cours, le dossier bancaire est gelé.',
+    'banking_consent_exists' => 'Un consentement est déjà en cours pour ce dossier.',
+    'banking_consent_missing' => 'Aucun consentement en cours à retirer.',
+    'banking_piece_automatic' => 'Cette pièce est établie par la plateforme : elle ne se dépose pas.',
+    'banking_piece_inactive' => 'Cette pièce n\'est plus demandée par le CNCGA.',
+    'banking_score_required' => 'Calculez d\'abord le score de bancabilité.',
+    'banking_bank_inactive' => 'Cette banque n\'est plus active.',
+    'financing_status_unchanged' => 'La demande a déjà ce statut.',
+
     // Authentification (F-AUTH-01 à 05, 03-APPFLOW §2)
     'too_many_attempts' => 'Trop de tentatives, réessayez dans :minutes minutes.',
     'inactive_account' => 'Votre accès n\'est pas actif. Contactez votre CGA.',

@@ -7,6 +7,12 @@ use App\Domain\Auth\Http\Controllers\MeController;
 use App\Domain\Auth\Http\Controllers\PasswordResetController;
 use App\Domain\Auth\Http\Controllers\ProfileSecurityController;
 use App\Domain\Auth\Http\Controllers\SessionController;
+use App\Domain\Banking\Http\Controllers\BankController;
+use App\Domain\Banking\Http\Controllers\BankingDossierController;
+use App\Domain\Banking\Http\Controllers\BankingPortfolioController;
+use App\Domain\Banking\Http\Controllers\MemberBankingController;
+use App\Domain\Banking\Http\Controllers\NetworkBankingController;
+use App\Domain\Banking\Http\Controllers\OrganizationBankingController;
 use App\Domain\Closing\Http\Controllers\ClosingCampaignController;
 use App\Domain\Closing\Http\Controllers\MemberClosingController;
 use App\Domain\Concerns\Http\Controllers\CgaConcernController;
@@ -167,6 +173,11 @@ Route::prefix('v1')->group(function (): void {
         Route::post('{organization}/withdraw-agreement', [OrganizationStatusController::class, 'withdrawAgreement'])->name('withdraw-agreement');
         Route::post('{organization}/manager', [OrganizationController::class, 'inviteManager'])->name('manager');
     });
+
+    // Bancabilité d'un CGA (RG-BNK-00) : activée ou désactivée par le CNCGA ou par l'administrateur de la plateforme.
+    foreach (['network', 'platform'] as $space) {
+        Route::middleware(['auth', 'tenant'])->put("{$space}/organizations/{organization}/banking", [OrganizationBankingController::class, 'update'])->name("{$space}.organizations.banking");
+    }
 
     // Import du registre des CGA par le CNCGA (F-IMP-01) : modèle, dépôt (202, traité en file « imports »),
     // avancement et rapport d'anomalies ligne par ligne.
@@ -615,6 +626,41 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/', [CgaProfileController::class, 'show'])->name('show');
         Route::put('/', [CgaProfileController::class, 'update'])->name('update');
         Route::post('images/{kind}', [CgaProfileController::class, 'storeImage'])->name('images.store');
+    });
+
+    // Bancabilité (PRD M18, étape 10.2, décision 0022). Dans un CGA, le module répond 404 tant que le CNCGA ne l'a pas
+    // activé (middleware « banking », RG-BNK-00) : portefeuille, banques, demandes, onglet du dossier, « Ma bancabilité ».
+    Route::middleware(['auth', 'tenant', 'banking'])->prefix('cga/banking')->name('cga.banking.')->group(function (): void {
+        Route::get('/', [BankingPortfolioController::class, 'index'])->name('index');
+        Route::put('requests/{financingRequest}/status', [BankingPortfolioController::class, 'changeStatus'])->name('requests.status');
+        Route::get('banks', [BankController::class, 'index'])->name('banks.index');
+        Route::post('banks', [BankController::class, 'store'])->name('banks.store');
+        Route::put('banks/{bank}', [BankController::class, 'update'])->name('banks.update');
+    });
+    Route::middleware(['auth', 'tenant', 'banking'])->prefix('cga/members/{member}/banking')->name('cga.members.banking.')->group(function (): void {
+        Route::get('/', [BankingDossierController::class, 'show'])->name('show');
+        Route::post('consent', [BankingDossierController::class, 'recordConsent'])->name('consent.store');
+        Route::delete('consent', [BankingDossierController::class, 'withdrawConsent'])->name('consent.destroy');
+        Route::post('pieces/{bankingPieceType}', [BankingDossierController::class, 'storePiece'])->name('pieces.store');
+        Route::post('score', [BankingDossierController::class, 'computeScore'])->name('score');
+        Route::post('file', [BankingDossierController::class, 'produceFile'])->name('file');
+        Route::get('requests', [BankingDossierController::class, 'requests'])->name('requests.index');
+        Route::post('requests', [BankingDossierController::class, 'storeRequest'])->name('requests.store');
+    });
+    Route::middleware(['auth', 'tenant', 'banking'])->prefix('member/banking')->name('member.banking.')->group(function (): void {
+        Route::get('/', [MemberBankingController::class, 'show'])->name('show');
+        Route::post('consent', [MemberBankingController::class, 'consent'])->name('consent.store');
+        Route::delete('consent', [MemberBankingController::class, 'withdraw'])->name('consent.destroy');
+    });
+    // Paramétrage commun au réseau (F-BNK-08, RG-BNK-03 à 05) : pièces, banques sous convention, recalcul des scores.
+    Route::middleware(['auth', 'tenant'])->prefix('network/banking')->name('network.banking.')->group(function (): void {
+        Route::get('banks', [BankController::class, 'index'])->name('banks.index');
+        Route::post('banks', [BankController::class, 'store'])->name('banks.store');
+        Route::put('banks/{bank}', [BankController::class, 'update'])->name('banks.update');
+        Route::get('piece-types', [NetworkBankingController::class, 'pieceTypes'])->name('piece-types.index');
+        Route::post('piece-types', [NetworkBankingController::class, 'storePieceType'])->name('piece-types.store');
+        Route::put('piece-types/{bankingPieceType}', [NetworkBankingController::class, 'updatePieceType'])->name('piece-types.update');
+        Route::post('scores/recalculate', [NetworkBankingController::class, 'recalculate'])->name('scores.recalculate');
     });
 
     // Téléchargement par lien temporaire signé, délivré après le contrôle des droits (02-TRD §6.4).

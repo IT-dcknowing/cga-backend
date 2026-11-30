@@ -7,6 +7,9 @@ use App\Domain\Announcements\Policies\AnnouncementPolicy;
 use App\Domain\Audit\AuditLogger;
 use App\Domain\Auth\Support\AuthSession;
 use App\Domain\Auth\Support\InvitationToken;
+use App\Domain\Banking\Models\Bank;
+use App\Domain\Banking\Models\BankingConsent;
+use App\Domain\Banking\Policies\BankingPolicy;
 use App\Domain\Closing\Models\ClosingCampaign;
 use App\Domain\Closing\Policies\ClosingCampaignPolicy;
 use App\Domain\Concerns\Models\Concern;
@@ -113,6 +116,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use InvalidArgumentException;
@@ -152,6 +156,25 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Somme des poids d'un paramètre (bancabilité, RG-BNK-03) : « weights_total:100 » sur une liste de nombres
+        // ou d'objets portant un poids (weight).
+        Validator::extend('weights_total', static function (string $attribute, mixed $value, array $parameters): bool {
+            if (! is_array($value) || $value === []) {
+                return false;
+            }
+            $total = 0;
+            foreach ($value as $item) {
+                $weight = is_array($item) ? ($item['weight'] ?? null) : $item;
+                if (! is_int($weight)) {
+                    return false;
+                }
+                $total += $weight;
+            }
+
+            return $total === (int) ($parameters[0] ?? 100);
+        });
+        Validator::replacer('weights_total', static fn (string $message, string $attribute, string $rule, array $parameters): string => str_replace(':total', (string) ($parameters[0] ?? 100), $message));
+
         // Jobs, tâches planifiées et commandes au journal d'activité (02-TRD §6.5).
         Event::subscribe(SystemActivityListener::class);
         Event::subscribe(LogNotificationActivity::class);
@@ -189,6 +212,10 @@ class AppServiceProvider extends ServiceProvider
 
         // Registre des CGA et fiche du CGA de l'espace actif (PRD §3.3).
         Gate::policy(Organization::class, OrganizationPolicy::class);
+
+        // Bancabilité (PRD M18) : une politique pour le module, demandée par la classe du consentement.
+        Gate::policy(BankingConsent::class, BankingPolicy::class);
+        Gate::policy(Bank::class, BankingPolicy::class);
 
         // Dossiers des adhérents (M04).
         Gate::policy(Member::class, MemberPolicy::class);
