@@ -7,6 +7,7 @@ use App\Domain\Members\Enums\Portfolio;
 use App\Domain\Members\Enums\TaxRegime;
 use App\Domain\Members\Models\Member;
 use App\Domain\Members\Models\MemberTransfer;
+use App\Domain\Members\Support\EnrolmentAgreement;
 use App\Domain\Members\Support\MemberFields;
 use App\Domain\Members\Support\MembershipExclusivity;
 use App\Domain\Obligations\Actions\SuggestMemberObligations;
@@ -21,7 +22,8 @@ use Illuminate\Validation\ValidationException;
  * Inscription d'un adhérent, enregistrée comme brouillon (F-ADH-02, RG-ADH-01) : sans numéro, dans
  * le portefeuille choisi (RG-PTF-02). Un NCC n'a qu'un dossier ouvert dans le centre (RG-ADH-05) ;
  * inscrit au portefeuille CGA d'un autre CGA, il ne s'inscrit pas au portefeuille CGA (409 sans nom de
- * CGA). Les montants non saisis viennent du barème du CGA ; le droit d'adhésion du portefeuille CGA est
+ * CGA). Sans agrément accordé, le centre n'inscrit qu'au portefeuille Cabinet (RG-ORG-03). Les montants
+ * non saisis viennent du barème du CGA ; le droit d'adhésion du portefeuille CGA est
  * ouvert comme somme due (F-PAY-02). Un dossier pré-rempli par un réimport depuis
  * un autre CGA (RG-ADH-15) y est relié.
  */
@@ -29,6 +31,7 @@ class CreateMemberDraft
 {
     public function __construct(
         private readonly MemberFields $fields,
+        private readonly EnrolmentAgreement $agreement,
         private readonly MembershipExclusivity $exclusivity,
         private readonly SaveReferenceRevenue $revenue,
         private readonly SyncEntryFee $entryFee,
@@ -40,7 +43,7 @@ class CreateMemberDraft
      * @param  array{year: int, amount: int, kind: string}|null  $revenue  chiffre d'affaires de référence
      * @param  string|null  $transferId  réimport depuis un autre CGA dont l'inscription reprend l'identité
      *
-     * @throws BusinessRuleException ncc_already_registered, membership_exclusive
+     * @throws BusinessRuleException agreement_not_granted, ncc_already_registered, membership_exclusive
      * @throws ValidationException réimport inconnu, déjà utilisé ou d'un autre NCC
      */
     public function execute(string $organizationId, Portfolio $portfolio, array $attributes, ?array $revenue, bool $contractConfirmed, User $actor, ?string $transferId = null): Member
@@ -49,6 +52,9 @@ class CreateMemberDraft
         $ncc = (string) $attributes['ncc'];
 
         return DB::transaction(function () use ($organizationId, $portfolio, $attributes, $revenue, $contractConfirmed, $actor, $ncc, $transferId): Member {
+            if ($portfolio === Portfolio::Cga) {
+                $this->agreement->assertGranted($organizationId);
+            }
             AssertNccAvailable::here($ncc);
             $transfer = $transferId === null ? null : $this->transfer($transferId, $organizationId, $ncc);
             if ($portfolio === Portfolio::Cga && $this->exclusivity->enrolledElsewhere($ncc, $organizationId)) {

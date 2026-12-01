@@ -50,6 +50,7 @@ return [
     'email_required' => 'Une adresse e-mail est nécessaire pour envoyer l\'invitation par e-mail.',
 
     // Dossiers des adhérents (M04)
+    'agreement_not_granted' => 'Le centre n\'a pas d\'agrément en vigueur : il ne peut pas inscrire d\'adhérent au portefeuille CGA. Le portefeuille Cabinet reste ouvert.',
     'ncc_already_registered' => 'Ce NCC a déjà un dossier ouvert dans votre centre : ouvrez-le (ou basculez-le) plutôt que d\'en créer un autre.',
     'membership_exclusive' => 'Ce contribuable est adhérent d\'un autre CGA. L\'inscription sera possible dès que sa radiation y aura été validée.',
     'membership_incomplete' => 'L\'adhésion ne peut pas encore être validée : complétez ce qui manque.',
@@ -68,6 +69,7 @@ return [
     'access_not_invited' => 'Cet accès n\'a pas d\'invitation en attente.',
     'access_already_disabled' => 'Cet accès est déjà désactivé.',
     'access_not_disabled' => 'Cet accès n\'est pas désactivé.',
+    'no_read_only_access' => 'Ce dossier n\'a aucun accès en consultation à prolonger : la consultation n\'existe qu\'après la radiation, jusqu\'à son terme.',
     'transfer_source_not_found' => 'Aucun dossier de ce NCC dans un autre CGA abonné : inscrivez l\'adhérent normalement.',
     'portfolio_already_cga' => 'Ce dossier est déjà au portefeuille CGA.',
     // Obligations fiscales et sociales (M07)

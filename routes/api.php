@@ -307,6 +307,8 @@ Route::prefix('v1')->group(function (): void {
         Route::post('{member}/pieces/{pieceType}', [PieceController::class, 'store'])->name('pieces.store');
         Route::get('{member}/accesses', [MemberAccessController::class, 'index'])->name('accesses.index');
         Route::post('{member}/accesses', [MemberAccessController::class, 'store'])->name('accesses.store');
+        // Consultation d'un adhérent radié prolongée par le gérant (RG-ADH-12).
+        Route::post('{member}/accesses/extend', [MemberAccessController::class, 'extend'])->name('accesses.extend');
         Route::scopeBindings()->group(function (): void {
             Route::post('{member}/accesses/{access}/resend', [MemberAccessController::class, 'resend'])->name('accesses.resend');
             Route::post('{member}/accesses/{access}/disable', [MemberAccessController::class, 'disable'])->name('accesses.disable');

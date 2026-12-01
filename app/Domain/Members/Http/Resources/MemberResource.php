@@ -10,6 +10,7 @@ use App\Domain\Members\Models\Member;
 use App\Domain\Members\Models\MemberRevenue;
 use App\Domain\Members\Support\MemberAlerts;
 use App\Domain\Members\Support\MembershipReadiness;
+use App\Domain\Organizations\Enums\AgreementStatus;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -118,7 +119,9 @@ class MemberResource extends JsonResource
                 'delete' => Gate::allows('delete', $member) && $member->status->value === 'draft',
                 'change_regime' => Gate::allows('changeRegime', $member) && in_array($member->status, [MemberStatus::Active, MemberStatus::RadiationPending], true),
                 'request_radiation' => Gate::allows('requestRadiation', $member) && $member->portfolio === Portfolio::Cga && $member->status === MemberStatus::Active,
-                'move_to_cga' => Gate::allows('moveToCga', $member) && $member->portfolio === Portfolio::Cabinet && $member->status === MemberStatus::Active && ! $member->regime->isReal(),
+                // Sans agrément accordé, aucune entrée au portefeuille CGA (RG-ORG-03).
+                'move_to_cga' => Gate::allows('moveToCga', $member) && $member->portfolio === Portfolio::Cabinet && $member->status === MemberStatus::Active && ! $member->regime->isReal()
+                    && $context->organization()->agreement_status === AgreementStatus::Granted,
                 'block_attestation' => $this->attestationBlockable($member) && ! $member->attestation_blocked,
                 'release_attestation' => $this->attestationBlockable($member) && $member->attestation_blocked,
             ],
