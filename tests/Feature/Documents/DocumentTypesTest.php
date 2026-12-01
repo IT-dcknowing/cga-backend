@@ -5,6 +5,7 @@ use App\Domain\Auth\Support\AuthSession;
 use App\Domain\Documents\Enums\DocumentStatus;
 use App\Domain\Documents\Enums\DocumentType;
 use App\Domain\Documents\Events\DocumentReady;
+use App\Domain\Documents\Jobs\GenerateDocument;
 use App\Domain\Documents\Models\GeneratedDocument;
 use App\Domain\Members\Enums\MemberStatus;
 use App\Domain\Members\Models\Member;
@@ -164,6 +165,38 @@ describe('radiation (F-ADH-06, effet 3 ; RG-DOC-08)', function () {
 
         produceDocument($agent, Member::query()->withoutGlobalScopes()->findOrFail($member->id), ['type' => 'radiation_notice'])->assertStatus(409)->assertJsonPath('code', 'radiation_notice_already_issued');
         produceDocument($agent, validatedMember($agent), ['type' => 'radiation_notice'])->assertStatus(409)->assertJsonPath('code', 'radiation_notice_unavailable');
+    });
+
+    it('RG-DOC-08 annule aussi l\'attestation encore en production ou en échec : elle ne devient jamais valide pour un radié', function () {
+        $agent = documentAgent();
+        $member = validatedMember($agent);
+        $certificate = fn (DocumentStatus $status, Member $owner): GeneratedDocument => GeneratedDocument::factory()->create([
+            'member_id' => $owner->id, 'type' => DocumentType::MembershipCertificate, 'status' => $status,
+            'number' => 'ATT-'.$status->value.'-'.$owner->id, 'valid_until' => today()->addMonthsNoOverflow(12), 'generated_by' => $agent->user_id,
+        ]);
+        $generating = $certificate(DocumentStatus::Generating, $member);
+        $failed = $certificate(DocumentStatus::Failed, $member);
+        $contract = GeneratedDocument::factory()->create(['member_id' => $member->id, 'status' => DocumentStatus::Failed, 'number' => 'CTR-X', 'generated_by' => $agent->user_id]);
+        $otherMember = $certificate(DocumentStatus::Generating, validatedMember($agent));
+
+        $space = inSpace($agent)->withSession([AuthSession::LAST_ACTIVITY_KEY => now()->getTimestamp()]);
+        $space->post("/api/v1/cga/members/{$member->id}/radiation", [
+            'initiator' => 'cga', 'reason' => 'reclassified_real_regime', 'effective_date' => today()->subDays(5)->toDateString(),
+            'observation' => 'Reclassement au RSI.', 'sp_request_reference' => 'DEM-2026-10',
+        ], ['Accept' => 'application/json'])->assertCreated();
+        $space->postJson("/api/v1/cga/members/{$member->id}/radiation/validate", ['outcome' => 'closed', 'validation_reference' => 'SP-2026-202'])->assertOk();
+
+        foreach ([$generating, $failed] as $document) {
+            expect(storedDocument($document->id)->status)->toBe(DocumentStatus::Cancelled)
+                ->and(storedDocument($document->id)->cancel_reason)->toBe('Radiation validée le '.today()->format('d/m/Y').'.');
+        }
+        expect(storedDocument($contract->id)->status)->toBe(DocumentStatus::Failed)
+            ->and(storedDocument($otherMember->id)->status)->toBe(DocumentStatus::Generating);
+
+        app()->call([new GenerateDocument($generating->id, $agent->id), 'handle']);
+        expect(storedDocument($generating->id)->status)->toBe(DocumentStatus::Cancelled)
+            ->and(storedDocument($generating->id)->pdf_file_id)->toBeNull();
+        inSpace($agent)->postJson("/api/v1/cga/documents/{$failed->id}/retry")->assertStatus(409)->assertJsonPath('code', 'document_not_failed');
     });
 });
 
