@@ -22,6 +22,7 @@ use App\Domain\Members\Rules\RegimeOfPortfolio;
 use App\Domain\Members\Support\MemberNumbering;
 use App\Domain\Members\Support\MembershipExclusivity;
 use App\Domain\Members\Support\Ncc;
+use App\Domain\Organizations\Enums\AgreementStatus;
 use App\Domain\Organizations\Models\Organization;
 use App\Domain\Referentials\Enums\SectorStatus;
 use App\Domain\Referentials\Models\Commune;
@@ -211,6 +212,11 @@ class MemberRowImporter implements FinishesImport, RowImporter
         }
 
         $adhesionDate = $adhesion instanceof CarbonImmutable ? $adhesion : null;
+        // Sans agrément accordé, le centre ne reprend que son portefeuille Cabinet (RG-ORG-03) ; à l'import,
+        // CreateMemberDraft refait le contrôle.
+        if ($checkDatabase && $portfolio === Portfolio::Cga && $this->context->organization()->agreement_status !== AgreementStatus::Granted) {
+            $reasons[] = __('errors.agreement_not_granted');
+        }
         if ($checkDatabase && $reasons === [] && $ncc !== null && Member::query()->open()->where('ncc', $ncc)->exists()) {
             $reasons[] = __('imports.members.duplicate', ['ncc' => $ncc]);
         } elseif ($checkDatabase && $reasons === [] && $ncc !== null && $portfolio === Portfolio::Cga && $this->exclusivity->enrolledElsewhere($ncc, $this->context->organizationId())) {

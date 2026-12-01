@@ -6,6 +6,7 @@ use App\Domain\Audit\AuditLogger;
 use App\Domain\Members\Enums\MemberStatus;
 use App\Domain\Members\Enums\Portfolio;
 use App\Domain\Members\Models\Member;
+use App\Domain\Members\Support\EnrolmentAgreement;
 use App\Domain\Members\Support\MemberNumbering;
 use App\Domain\Members\Support\MembershipReadiness;
 use App\Domain\Organizations\Models\Organization;
@@ -17,7 +18,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * « Valider l'adhésion » (F-ADH-02, RG-ADH-02, 03) : tout ce qui est exigé est rempli, sinon la liste
- * de ce qui manque (409) ; au portefeuille CGA, l'exclusivité est vérifiée sous verrou (RG-ADH-05) et
+ * de ce qui manque (409) ; au portefeuille CGA, l'agrément du centre doit être accordé (RG-ORG-03),
+ * l'exclusivité est vérifiée sous verrou (RG-ADH-05) et
  * l'absence d'adhésion dans un CGA non abonné confirmée sur l'honneur, tracée. Le numéro CGA Connect
  * est attribué dans la transaction, séquence continue du centre sans doublon ni trou (verrou du
  * compteur) : AAAA-ABR-NNNN au portefeuille CGA (année de la date d'adhésion), CAB-ABR-NNNNN au
@@ -28,6 +30,7 @@ class ValidateMembership
 {
     public function __construct(
         private readonly MembershipReadiness $readiness,
+        private readonly EnrolmentAgreement $agreement,
         private readonly AssertMembershipExclusivity $exclusivity,
         private readonly SequenceService $sequences,
         private readonly MemberNumbering $numbering,
@@ -39,7 +42,7 @@ class ValidateMembership
     /**
      * @param  bool  $exclusivityConfirmed  confirmation sur l'honneur : pas d'adhésion dans un autre CGA
      *
-     * @throws BusinessRuleException member_not_draft, membership_incomplete, membership_exclusive, abbreviation_missing
+     * @throws BusinessRuleException member_not_draft, agreement_not_granted, membership_incomplete, membership_exclusive, abbreviation_missing
      */
     public function execute(Member $member, bool $exclusivityConfirmed, User $actor): Member
     {
@@ -49,8 +52,11 @@ class ValidateMembership
                 throw new BusinessRuleException('member_not_draft');
             }
 
-            $missing = $this->readiness->missing($member);
             $cga = $member->portfolio === Portfolio::Cga;
+            if ($cga) {
+                $this->agreement->assertGranted($member->organization_id);
+            }
+            $missing = $this->readiness->missing($member);
             if ($cga && ! $exclusivityConfirmed) {
                 $missing[] = 'exclusivity_confirmed';
             }

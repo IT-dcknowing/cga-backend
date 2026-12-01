@@ -24,6 +24,13 @@ return [
         'default_reason' => 'Signature du contrat CGA',
     ],
 
+    // Consultation d'un adhérent radié, prolongée par le CGA (RG-ADH-12).
+    'accesses' => [
+        'until_after_today' => 'Choisissez une date postérieure à aujourd\'hui.',
+        'until_after_current' => 'Choisissez une date postérieure au :date, terme actuel de la consultation.',
+        'until_beyond_retention' => 'La consultation ne peut pas dépasser la durée de conservation du dossier : au plus tard le :date.',
+    ],
+
     'transfer' => [
         'invalid' => 'Ce réimport est inconnu ou a déjà servi à une inscription.',
         'ncc_mismatch' => 'Le NCC saisi n\'est pas celui du dossier réimporté.',

@@ -53,6 +53,8 @@ class MemberAccessResource extends JsonResource
                 'resend_invitation' => $this->manageable && $access->status === MembershipStatus::Invited,
                 'disable' => $this->manageable && $access->status !== MembershipStatus::Disabled,
                 'enable' => $this->manageable && $access->status === MembershipStatus::Disabled,
+                // Consultation d'un adhérent radié, prolongeable par le gérant (RG-ADH-12).
+                'extend_read_only' => $this->manageable && $access->status === MembershipStatus::ReadOnly,
             ],
         ];
     }

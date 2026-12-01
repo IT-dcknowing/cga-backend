@@ -7,6 +7,7 @@ use App\Domain\Imports\Models\ImportBatch;
 use App\Domain\Members\Enums\MemberStatus;
 use App\Domain\Members\Models\BusinessReferrer;
 use App\Domain\Members\Models\Member;
+use App\Domain\Organizations\Enums\AgreementStatus;
 use App\Domain\Organizations\Models\Organization;
 use App\Domain\Referentials\Models\Commune;
 use App\Domain\Referentials\Models\Sector;
@@ -296,3 +297,28 @@ it('importe 1 000 lignes en moins de 2 minutes, chaque ligne gardant son ancien 
         ->and($legacy[0])->toBe('ANC-1000')
         ->and($legacy[999])->toBe('ANC-1');
 })->group('performance');
+
+it('RG-ORG-03 sans agrément accordé, ne reprend que le portefeuille Cabinet : lignes CGA rejetées à l\'aperçu comme à l\'import', function () {
+    $manager = Membership::factory()->role(Role::CgaManager)->create([
+        'organization_id' => Organization::factory()->create(['numbering_abbreviation' => 'DCK', 'agreement_status' => AgreementStatus::Pending, 'agreement_number' => null, 'agreement_date' => null])->id,
+    ]);
+    $rows = [
+        portfolioRow(['company_name' => 'Adhérent CGA actif']),
+        portfolioRow(['status' => 'Brouillon', 'company_name' => 'Adhérent CGA en brouillon']),
+        portfolioRow(['portfolio' => 'Cabinet', 'regime' => 'RSI', 'company_name' => 'Client du Cabinet']),
+    ];
+
+    $data = previewPortfolio($manager, portfolioWorkbook($rows))->assertOk()->json('data');
+    expect(array_column($data['rows'], 'status'))->toBe(['rejected', 'rejected', 'imported'])
+        ->and($data['rows'][0]['messages'])->toBe([__('errors.agreement_not_granted')])
+        ->and($data['rows'][1]['messages'])->toBe([__('errors.agreement_not_granted')]);
+
+    $batch = importPortfolio($manager, portfolioWorkbook($rows));
+    expect([$batch->imported_rows, $batch->rejected_rows])->toBe([1, 2])
+        ->and(app(TenantContext::class)->runAs($manager, fn () => $batch->rows()->orderBy('row_number')->pluck('messages')->take(2)->all()))
+        ->toBe([[__('errors.agreement_not_granted')], [__('errors.agreement_not_granted')]]);
+
+    $members = app(TenantContext::class)->runAs($manager, fn () => Member::query()->get());
+    expect($members)->toHaveCount(1)
+        ->and($members->sole()->company_name)->toBe('CLIENT DU CABINET');
+});

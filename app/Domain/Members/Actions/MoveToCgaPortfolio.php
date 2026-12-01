@@ -12,6 +12,7 @@ use App\Domain\Members\Models\Member;
 use App\Domain\Members\Models\MemberPiece;
 use App\Domain\Members\Models\PortfolioMovement;
 use App\Domain\Members\Rules\RegimeOfPortfolio;
+use App\Domain\Members\Support\EnrolmentAgreement;
 use App\Domain\Members\Support\MemberNumbering;
 use App\Domain\Organizations\Models\Organization;
 use App\Domain\Payments\Actions\RecordPayment;
@@ -28,7 +29,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * « Basculer vers le portefeuille CGA » un dossier du Cabinet (RG-PTF-03, 05, 08) : régime RME ou TEE,
+ * « Basculer vers le portefeuille CGA » un dossier du Cabinet (RG-PTF-03, 05, 08) : agrément du centre
+ * accordé (RG-ORG-03), régime RME ou TEE,
  * contrat CGA signé par les deux parties (date, confirmation ; l'exemplaire scanné reste une pièce
  * attendue s'il n'est pas joint), droit d'adhésion entièrement payé, avec le paiement saisi dans la
  * modale de bascule (03-APPFLOW §4), exclusivité sous verrou (RG-ADH-05). Le dossier reçoit un n° CGA Connect (année de la signature),
@@ -39,6 +41,7 @@ use Illuminate\Validation\ValidationException;
 class MoveToCgaPortfolio
 {
     public function __construct(
+        private readonly EnrolmentAgreement $agreement,
         private readonly AssertMembershipExclusivity $exclusivity,
         private readonly SequenceService $sequences,
         private readonly MemberNumbering $numbering,
@@ -53,7 +56,7 @@ class MoveToCgaPortfolio
     /**
      * @param  PaymentEntry|null  $entryFeePayment  paiement du droit d'adhésion saisi avec la bascule
      *
-     * @throws BusinessRuleException portfolio_already_cga, member_not_active, membership_incomplete, membership_exclusive, abbreviation_missing
+     * @throws BusinessRuleException portfolio_already_cga, member_not_active, agreement_not_granted, membership_incomplete, membership_exclusive, abbreviation_missing
      * @throws ValidationException régime réel, paiement supérieur au droit dû
      */
     public function execute(Member $member, CarbonImmutable $contractSignedOn, ?UploadedFile $contract, ?string $referrerId, ?string $reason, User $actor, ?PaymentEntry $entryFeePayment = null): Member
@@ -66,6 +69,7 @@ class MoveToCgaPortfolio
             if ($member->status !== MemberStatus::Active) {
                 throw new BusinessRuleException('member_not_active');
             }
+            $this->agreement->assertGranted($member->organization_id);
             if (! in_array($member->regime, RegimeOfPortfolio::cga(), true)) {
                 throw ValidationException::withMessages(['regime' => __('members.move.regime_not_cga', ['regime' => $member->regime->value])]);
             }

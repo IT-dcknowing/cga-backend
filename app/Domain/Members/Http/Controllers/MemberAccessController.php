@@ -3,8 +3,10 @@
 namespace App\Domain\Members\Http\Controllers;
 
 use App\Domain\Auth\Support\DevMessages;
+use App\Domain\Members\Actions\ExtendReadOnlyAccess;
 use App\Domain\Members\Actions\InviteMemberAccess;
 use App\Domain\Members\Actions\SetMemberAccessStatus;
+use App\Domain\Members\Http\Requests\ExtendMemberAccessRequest;
 use App\Domain\Members\Http\Requests\InviteMemberAccessRequest;
 use App\Domain\Members\Http\Requests\MemberAccessRequest;
 use App\Domain\Members\Http\Resources\MemberAccessResource;
@@ -19,7 +21,8 @@ use Illuminate\Support\Facades\Gate;
 
 /**
  * /api/v1/cga/members/{member}/accesses : onglet « Accès en ligne » du dossier (F-ADH-09) — accès
- * principal et secondaires, consultés par les agents, invités, relancés et désactivés par le gérant.
+ * principal et secondaires, consultés par les agents, invités, relancés et désactivés par le gérant ;
+ * consultation d'un adhérent radié prolongée par le gérant (RG-ADH-12).
  */
 class MemberAccessController extends BaseApiController
 {
@@ -73,6 +76,20 @@ class MemberAccessController extends BaseApiController
 
             return $this->resource($access);
         }, action: 'members.accesses.enable');
+    }
+
+    /**
+     * « Prolonger la consultation » d'un adhérent radié (RG-ADH-12) : nouveau terme de tous ses accès en
+     * consultation seule.
+     */
+    public function extend(ExtendMemberAccessRequest $request, Member $member, ExtendReadOnlyAccess $extend): AnonymousResourceCollection|JsonResponse
+    {
+        return $this->handle(function () use ($request, $member, $extend): AnonymousResourceCollection {
+            $accesses = $extend->execute($member, $request->until());
+            $this->logSubject($member);
+
+            return MemberAccessResource::collection($accesses->map(static fn (Membership $access): MemberAccessResource => new MemberAccessResource($access->refresh()->load(['user', 'invitations']), true)));
+        }, action: 'members.accesses.extend');
     }
 
     private function resource(Membership $access): MemberAccessResource
