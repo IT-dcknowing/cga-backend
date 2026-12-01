@@ -26490,6 +26490,89 @@
                     "response": []
                 },
                 {
+                    "name": "Accès — prolonger la consultation d'un dossier non radié",
+                    "event": [
+                        {
+                            "listen": "prerequest",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "(function () {",
+                                    "    // Une date valide (dans un an) : le refus vient de l'absence d'accès en consultation (RG-ADH-12).",
+                                    "    pm.collectionVariables.set(\"extend_until\", new Date(Date.now() + 365 * 864e5).toISOString().slice(0, 10));",
+                                    "})();"
+                                ]
+                            }
+                        },
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "(function () {",
+                                    "    pm.test(\"Statut HTTP 409\", () => pm.response.to.have.status(409));",
+                                    "    pm.test(\"Code d'erreur no_read_only_access\", () => pm.expect(pm.response.json().code).to.eql(\"no_read_only_access\"));",
+                                    "})();"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Origin",
+                                "value": "{{spa_origin}}"
+                            },
+                            {
+                                "key": "Referer",
+                                "value": "{{spa_origin}}/"
+                            },
+                            {
+                                "key": "X-XSRF-TOKEN",
+                                "value": "{{xsrf_token}}"
+                            },
+                            {
+                                "key": "X-Demo-Account",
+                                "value": "gerant",
+                                "description": "Compte de démo de la requête (retiré avant l'envoi) ; « aucun » : sans session."
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/cga/members/{{pieces_member_id}}/accesses/extend",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "cga",
+                                "members",
+                                "{{pieces_member_id}}",
+                                "accesses",
+                                "extend"
+                            ]
+                        },
+                        "description": "RG-ADH-12 : la consultation d'un adhérent radié se prolonge par le gérant ; un dossier actif n'a aucun accès en consultation à prolonger (409).",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"until\": \"{{extend_until}}\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "response": []
+                },
+                {
                     "name": "Réimport — accord écrit manquant",
                     "event": [
                         {

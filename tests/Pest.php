@@ -10,10 +10,10 @@ use App\Domain\Users\Enums\Role;
 use App\Domain\Users\Models\Membership;
 use App\Support\Files\PdfConverter;
 use App\Support\Tenancy\TenantContext;
-use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
+use Tests\Support\RefreshDatabaseAtRealDate;
 use Tests\Support\Spa;
 use Tests\TestCase;
 
@@ -23,13 +23,13 @@ use Tests\TestCase;
 |--------------------------------------------------------------------------
 |
 | Les tests de tests/Feature démarrent l'application Laravel, sur PostgreSQL
-| (base cga_plateforme_test), migrée au premier accès ; les files, le cache et
+| (base cga_plateforme_test), migrée au premier accès, à la date réelle ; les files, le cache et
 | les sessions y vivent aussi (02-TRD §13). Ceux de tests/Unit, tests/Arch et
 | tests/Tooling sont des tests PHP purs, sans application.
 |
 */
 
-pest()->extend(TestCase::class)->use(LazilyRefreshDatabase::class)->in('Feature');
+pest()->extend(TestCase::class)->use(RefreshDatabaseAtRealDate::class)->in('Feature');
 
 /**
  * Requête du SPA connecté dans l'espace de ce rattachement (02-TRD §6.2).

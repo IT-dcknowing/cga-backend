@@ -26,6 +26,8 @@ return [
         'backoff' => [30, 120],
         // Au-delà du délai de conversion (pdf.timeout_seconds), pour laisser le pilote s'arrêter seul.
         'timeout' => (int) env('GENERATE_DOCUMENT_TIMEOUT', 300),
+        // Relance groupée des documents en échec (documents:retry-failed) : documents lus par lot.
+        'retry_chunk' => (int) env('GENERATE_DOCUMENT_RETRY_CHUNK', 200),
     ],
 
     // Certification FNE d'une facture (file « integrations », 02-TRD §8.5) : un essai par Job, les

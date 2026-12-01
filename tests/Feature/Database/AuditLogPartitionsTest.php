@@ -82,3 +82,14 @@ it('journalise puis relance une erreur de la commande', function () {
     expect(fn () => $this->artisan('logs:partitions')->run())->toThrow(InvalidArgumentException::class);
     Log::shouldHaveReceived('error')->once();
 });
+
+it('crée la base de test à la date réelle, même si le test s\'est déjà placé à une autre date, puis lui rend sa date', function () {
+    $this->travelTo('2026-01-15 10:00:00');
+
+    $this->beforeRefreshingDatabase();
+    $during = now()->toDateString();
+    $this->afterRefreshingDatabase();
+
+    expect($during)->toBe(date('Y-m-d'))
+        ->and(now()->toDateTimeString())->toBe('2026-01-15 10:00:00');
+});

@@ -38,6 +38,11 @@ return [
     // Annulation automatique de l'attestation en cours de validité (RG-DOC-08).
     'radiation_cancel_reason' => 'Radiation validée le :date.',
 
+    // Relance groupée des documents en échec (commande documents:retry-failed).
+    'retry_failed' => [
+        'done' => ':retried document(s) relancé(s), :skipped laissé(s) en échec (voir le journal d\'activité).',
+    ],
+
     // Dépôt d'une version de modèle (F-ADM-02).
     'template_unreadable' => 'Ce fichier ne peut pas être lu comme modèle de ce document.',
     'template_version_exists' => 'La version :version de ce modèle existe déjà.',

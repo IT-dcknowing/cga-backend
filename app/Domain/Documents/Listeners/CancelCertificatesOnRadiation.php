@@ -11,6 +11,9 @@ use App\Domain\Members\Events\RadiationValidated;
 /**
  * RG-DOC-08 : une radiation validée annule l'attestation d'adhésion en cours de validité, dans la
  * transaction de la validation, avec la date de la radiation pour motif et le valideur pour auteur.
+ * L'attestation encore en production, ou en échec, l'est aussi : produite ou relancée après la
+ * radiation, elle deviendrait sinon valide pour un radié (décision 0024). Le Job de production
+ * ignore ensuite un document annulé.
  */
 class CancelCertificatesOnRadiation
 {
@@ -20,7 +23,7 @@ class CancelCertificatesOnRadiation
         $certificates = GeneratedDocument::query()
             ->where('member_id', $radiation->member_id)
             ->where('type', DocumentType::MembershipCertificate)
-            ->where('status', DocumentStatus::Valid)
+            ->whereIn('status', [DocumentStatus::Valid, DocumentStatus::Generating, DocumentStatus::Failed])
             ->where(static fn ($query) => $query->whereNull('valid_until')->orWhere('valid_until', '>=', today()))
             ->lockForUpdate()
             ->get();
