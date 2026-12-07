@@ -217,6 +217,8 @@ final class CrossTenantObjects
             'auth.invitations.show:invitationToken' => $invitationToken,
             'auth.invitations.accept:invitationToken' => $invitationToken,
             'public.verify:verificationCode' => 'Code aléatoire du QR d\'un document (page publique, F-DOC-04) : il désigne le document sans identifiant ; un code inconnu répond 404.',
+            'flow.link:app' => 'Application Flow (rhflow, sellflow, comptaflow, décision 0025) : valeur d\'une liste, elle ne désigne aucun objet ; une valeur inconnue répond 404.',
+            'flow.link:flowId' => 'Identifiant dans l\'application Flow (décision 0025) : transmis tel quel au service de l\'application, sans recherche en base ; il ne désigne aucun objet de CGA Connect, et c\'est l\'application Flow qui contrôle l\'accès au lien qu\'elle renvoie.',
             'cga.members.pieces.store:pieceType' => 'Type de pièce du dossier (F-PJ-01) : il ne désigne aucun objet, le dossier est contrôlé par {member} ; une valeur inconnue répond 404.',
             'network.settings.update:settingKey' => 'Clé du registre des paramètres (config/cga.php) : la route ne désigne aucun objet d\'un centre ; une clé inconnue de l\'espace répond 404.',
             'network.settings.reset:settingKey' => 'Clé du registre des paramètres (config/cga.php) : la route ne désigne aucun objet d\'un centre ; une clé inconnue de l\'espace répond 404.',

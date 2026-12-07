@@ -57361,6 +57361,80 @@
             ]
         },
         {
+            "name": "53. Décision 0025 — Suivi des adhérents : liens Flow",
+            "item": [
+                {
+                    "name": "Lien RH Flow — identifiant transmis tel quel à RH Flow",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "(function () {",
+                                    "    pm.test(\"Statut HTTP 200 (lien rendu) ou 502 (RH Flow non réglé ou injoignable)\", () => pm.expect([200, 502]).to.include(pm.response.code));",
+                                    "    if (pm.response.code === 200) {",
+                                    "        pm.test(\"Lien web de RH Flow\", () => {",
+                                    "            const data = pm.response.json().data;",
+                                    "            pm.expect(data.app).to.eql(\"rhflow\");",
+                                    "            pm.expect(data.link).to.match(/^https?:\\/\\//);",
+                                    "        });",
+                                    "    } else {",
+                                    "        pm.test(\"Code external_service_unavailable\", () => pm.expect(pm.response.json().code).to.eql(\"external_service_unavailable\"));",
+                                    "    }",
+                                    "})();"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Origin",
+                                "value": "{{spa_origin}}"
+                            },
+                            {
+                                "key": "Referer",
+                                "value": "{{spa_origin}}/"
+                            },
+                            {
+                                "key": "X-XSRF-TOKEN",
+                                "value": "{{xsrf_token}}"
+                            },
+                            {
+                                "key": "X-Demo-Account",
+                                "value": "gerant",
+                                "description": "Compte de démo de la requête (retiré avant l'envoi) ; « aucun » : sans session."
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/flow/rhflow/RH-42/link",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "flow",
+                                "rhflow",
+                                "RH-42",
+                                "link"
+                            ]
+                        },
+                        "description": "{app} vaut rhflow, sellflow ou comptaflow (404 sinon). L'identifiant {flowId} est transmis tel quel, sans recherche en base, au service de l'application : GET {<APP>_BAKEND_URL}/cga_connect/link/{flowId}. Réponse : { data: { app, link } }, le lien renvoyé par l'application ; 502 external_service_unavailable si l'adresse n'est pas réglée, si l'application est injoignable ou si elle ne renvoie pas un lien http(s). Réservé à un agent d'un CGA qui voit les adhérents (members.view)."
+                    },
+                    "response": []
+                }
+            ]
+        },
+        {
             "name": "Manuel — requêtes non rejouables",
             "description": "Requêtes qui consomment une donnée de démo : à lancer à la main, puis `php artisan migrate:fresh --seed`. Exclues de l'exécution complète (`newman run … --folder` sur chaque dossier d'étape).",
             "item": [

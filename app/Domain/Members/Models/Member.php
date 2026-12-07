@@ -99,6 +99,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property string|null $updated_by
  * @property CarbonInterface|null $created_at
  * @property CarbonInterface|null $deleted_at
+ * @property string|null $rhflow_id Identifiant du dossier dans RH Flow (décision 0025)
+ * @property string|null $comptaflow_id Identifiant du dossier dans Compta Flow (décision 0025)
+ * @property string|null $sellflow_id Identifiant du dossier dans Sell Flow (décision 0025)
  * @property-read Collection<int, MemberPiece> $pieces
  * @property-read Collection<int, Radiation> $radiations
  * @property-read Radiation|null $currentRadiation
