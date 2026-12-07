@@ -269,6 +269,10 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/', [PlatformAccessLogController::class, 'store'])->name('store');
     });
 
+    // Lien d'accès dans RH Flow, Sell Flow ou Compta Flow (« Suivi des adhérents », décision 0025) : l'identifiant
+    // Flow est transmis tel quel à l'application, sans recherche en base ; réservé aux agents qui voient les adhérents.
+    Route::get('flow/{app}/{flowId}/link', [MemberAccessController::class, 'flowLink'])->where('flowId', '[^/]{1,100}')->name('flow.link');
+
     // Dossiers des adhérents du centre (F-ADH-01 à 10, F-PJ-01) : fiche, régime, radiation en deux temps, pièces,
     // accès en ligne, réimport depuis un autre CGA. La modification remplace la fiche : PUT (multipart avec
     // _method=PUT quand elle porte un justificatif, RG-ADH-06b).
