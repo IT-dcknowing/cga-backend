@@ -12,7 +12,8 @@ use Illuminate\Support\Collection;
 /**
  * Planning des échéances du portefeuille (F-OBL-06) : échéances regroupées par date, obligation et
  * nature (« 15/11 — CNPS — 34 adhérents »), avec leur statut agrégé (faits / à faire) ; indicateur
- * « Échéances sous n jours » (n paramétrable, 15 par défaut). Les échéances annulées n'y figurent pas.
+ * « Échéances sous n jours » (n paramétrable, 15 par défaut). Les échéances annulées n'y figurent pas,
+ * ni celles d'un adhérent supprimé (décision 0026).
  */
 final class ObligationPlanning
 {
@@ -68,6 +69,7 @@ final class ObligationPlanning
     public function upcoming(CarbonImmutable $today, int $days): array
     {
         $query = ObligationInstance::query()
+            ->whereHas('member')
             ->whereIn('status', ObligationSummary::open())
             ->whereBetween('due_date', [$today->toDateString(), $today->addDays($days)->toDateString()]);
 
@@ -86,6 +88,7 @@ final class ObligationPlanning
     public function group(CarbonImmutable $dueDate, InstanceKind $kind, ?string $typeId, string $label): Builder
     {
         return ObligationInstance::query()
+            ->whereHas('member')
             ->where('status', '<>', InstanceStatus::Cancelled)
             ->whereDate('due_date', $dueDate->toDateString())
             ->where('kind', $kind)
@@ -101,6 +104,7 @@ final class ObligationPlanning
     private function lines(CarbonImmutable $from, CarbonImmutable $to, ?string $typeId, ?string $progress): Builder
     {
         return ObligationInstance::query()
+            ->whereHas('member')
             ->where('status', '<>', InstanceStatus::Cancelled)
             ->whereBetween('due_date', [$from->toDateString(), $to->toDateString()])
             ->when($typeId !== null, static fn (Builder $query) => $query->where('obligation_type_id', $typeId))

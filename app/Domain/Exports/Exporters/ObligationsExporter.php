@@ -52,7 +52,8 @@ final class ObligationsExporter implements Exporter
     {
         $query = ObligationInstance::query()
             ->with('member')
-            ->when(! $this->context->allows('members.cabinet.view'), static fn (Builder $instances) => $instances->whereHas('member', static fn (Builder $member) => $member->where('portfolio', Portfolio::Cga)))
+            // Jamais les échéances d'un adhérent supprimé (décision 0026) ; le Cabinet avec le droit de le voir.
+            ->whereHas('member', fn (Builder $member) => $member->when(! $this->context->allows('members.cabinet.view'), static fn (Builder $cga) => $cga->where('portfolio', Portfolio::Cga)))
             ->when($criteria->list('categories') !== [], static fn (Builder $instances) => $instances->whereIn('category', $criteria->list('categories')))
             ->when($criteria->list('statuses') !== [], static fn (Builder $instances) => $instances->whereIn('status', $criteria->list('statuses')))
             ->when($criteria->from !== null, static fn (Builder $instances) => $instances->whereBetween('due_date', [$criteria->from?->toDateString(), $criteria->to?->toDateString()]))

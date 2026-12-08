@@ -161,3 +161,12 @@ function certifiedPdf(): UploadedFile
 {
     return UploadedFile::fake()->createWithContent('facture-certifiee.pdf', "%PDF-1.4\n% facture certifiée FNE\n%%EOF");
 }
+
+/**
+ * Adhérent supprimé logiquement (décision 0026), sans les effets de DeleteMember : les lectures, états et
+ * tâches planifiées doivent ignorer ses données restées en base.
+ */
+function trashMember(string $memberId): void
+{
+    Member::query()->withoutGlobalScopes()->whereKey($memberId)->update(['deleted_at' => now()]);
+}

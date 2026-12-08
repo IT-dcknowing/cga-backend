@@ -20068,7 +20068,7 @@
                                 "{{cabinet_member_id}}"
                             ]
                         },
-                        "description": "Un brouillon se supprime (RG-ADH-01) ; un dossier validé se radie (409 `member_not_draft`)."
+                        "description": "Un brouillon se supprime sans motif (RG-ADH-01). Un dossier de tout autre statut se supprime logiquement avec le droit members.delete (gérant par défaut) et un motif `{ \"reason\": \"…\" }` (décision 0026) : 403 sans le droit, 422 sans motif."
                     },
                     "response": []
                 },

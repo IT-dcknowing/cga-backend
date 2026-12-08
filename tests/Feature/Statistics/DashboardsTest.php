@@ -2,6 +2,8 @@
 
 use App\Domain\Announcements\Models\Announcement;
 use App\Domain\Auth\Support\AuthSession;
+use App\Domain\Closing\Models\ClosingCampaign;
+use App\Domain\Closing\Models\ClosingCampaignItem;
 use App\Domain\Concerns\Enums\ConcernStatus;
 use App\Domain\Concerns\Models\Concern;
 use App\Domain\Documents\Models\GeneratedDocument;
@@ -246,6 +248,28 @@ describe('tableau de bord du CGA (F-DSH-02)', function () {
             ->and($response->json('data.indicators.members.active.value'))->toBe(5)
             ->and(collect($response->json('data.alerts'))->pluck('code')->all())->toBe(['rsi_active', 'members_to_complete', 'pieces_pending', 'closing_late', 'concerns_unanswered']);
         dashSpace($this->president)->getJson('/api/v1/cga/dashboard')->assertForbidden();
+    });
+
+    it('décision 0026 · un adhérent supprimé ne compte plus : radiation demandée, demande sans réponse, impayés, échéance, clôture', function () {
+        $recentId = (string) DB::table('radiations')->where('organization_id', $this->cga->id)->value('member_id');
+        $kept = Member::factory()->active()->create(['organization_id' => $this->cga->id]);
+        $campaign = ClosingCampaign::factory()->create(['organization_id' => $this->cga->id, 'fiscal_year' => 2025, 'steps' => [
+            ['code' => 'pieces', 'due' => '2026-01-30'], ['code' => 'regularisation', 'due' => '2026-02-28'],
+            ['code' => 'finalisation', 'due' => '2026-03-31'], ['code' => 'filing', 'due' => '2026-05-30'],
+        ]]);
+        ClosingCampaignItem::factory()->create(['campaign_id' => $campaign->id, 'member_id' => $kept->id]);
+        ClosingCampaignItem::factory()->create(['campaign_id' => $campaign->id, 'member_id' => $recentId]);
+        $before = collect(dashSpace($this->manager)->getJson('/api/v1/cga/dashboard')->assertOk()->json('data.alerts'))->keyBy('code');
+
+        dashSpace($this->manager)->deleteJson("/api/v1/cga/members/{$recentId}", ['reason' => 'Doublon'])->assertNoContent();
+
+        $response = dashSpace($this->manager)->getJson('/api/v1/cga/dashboard')->assertOk()->assertJsonPath('data.indicators.upcoming.count', 0);
+        $alerts = collect($response->json('data.alerts'))->keyBy('code');
+        expect($before['closing_late']['count'])->toBe(2)
+            ->and($alerts['closing_late']['count'])->toBe(1)
+            ->and($alerts['radiations_pending']['count'])->toBe(0)
+            ->and($alerts['concerns_unanswered']['count'])->toBe(0)
+            ->and($alerts['fees_overdue']['count'])->toBe(1);
     });
 });
 

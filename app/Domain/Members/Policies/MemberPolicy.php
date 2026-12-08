@@ -2,6 +2,7 @@
 
 namespace App\Domain\Members\Policies;
 
+use App\Domain\Members\Enums\MemberStatus;
 use App\Domain\Members\Enums\Portfolio;
 use App\Domain\Members\Models\Member;
 use App\Domain\Organizations\Enums\OrganizationType;
@@ -63,11 +64,16 @@ class MemberPolicy
     }
 
     /**
-     * Brouillon à supprimer (RG-ADH-01) : celui qui modifie le dossier.
+     * Supprimer un dossier : un brouillon, celui qui modifie le dossier (RG-ADH-01) ; tout autre dossier,
+     * quel que soit son statut, le droit members.delete (décision 0026).
      */
     public function delete(User $user, Member $member): bool
     {
-        return $this->update($user, $member);
+        if ($member->status === MemberStatus::Draft && $this->update($user, $member)) {
+            return true;
+        }
+
+        return $this->inCga() && $this->context->allows('members.delete') && $this->seesPortfolio($member->portfolio);
     }
 
     /**

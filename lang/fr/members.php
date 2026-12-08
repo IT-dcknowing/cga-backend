@@ -50,6 +50,11 @@ return [
         ],
     ],
 
+    // Suppression d'un adhérent (décision 0026) : demande de radiation en attente annulée.
+    'deletion' => [
+        'radiation_cancel_reason' => 'Adhérent supprimé : :reason',
+    ],
+
     'fields' => [
         'company_name' => 'raison sociale',
         'ncc' => 'NCC',
@@ -75,6 +80,7 @@ return [
             'radiation_requested' => 'Radiation demandée',
             'radiation_validated' => 'Radiation validée',
             'radiation_cancelled' => 'Radiation annulée',
+            'member_deleted' => 'Adhérent supprimé',
             'portfolio_moved' => 'Bascule de portefeuille',
             'other' => 'Événement',
         ],

@@ -30,6 +30,8 @@ class MarkOverdueFees
         return Tenancy::bypass(fn (): int => DB::transaction(function () use ($day): int {
             $charges = MemberCharge::query()
                 ->where('kind', ChargeKind::Fees)
+                // Les honoraires d'un adhérent supprimé ne passent plus en impayé (décision 0026).
+                ->whereHas('member')
                 ->whereIn('status', [ChargeStatus::Due, ChargeStatus::Partial])
                 ->whereDate('due_date', '<', $day)
                 ->orderBy('due_date')

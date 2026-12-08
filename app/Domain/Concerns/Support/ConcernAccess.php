@@ -6,6 +6,7 @@ use App\Domain\Concerns\Enums\ConcernLevel;
 use App\Domain\Concerns\Enums\ConcernSide;
 use App\Domain\Concerns\Models\Concern;
 use App\Domain\Members\Enums\Portfolio;
+use App\Domain\Members\Models\Member;
 use App\Domain\Organizations\Enums\OrganizationType;
 use App\Domain\Users\Enums\MembershipStatus;
 use App\Support\Tenancy\TenantContext;
@@ -87,7 +88,9 @@ final class ConcernAccess
             return $this->context->allows('concerns.network.write') ? ConcernSide::Requester : null;
         }
 
-        $cabinet = $concern->member?->portfolio === Portfolio::Cabinet;
+        // Portefeuille du dossier, même supprimé (décision 0026) : la demande d'un dossier du Cabinet le reste.
+        $member = $concern->member_id === null ? null : ($concern->member ?? Member::withTrashed()->find($concern->member_id));
+        $cabinet = $member?->portfolio === Portfolio::Cabinet;
 
         return $this->context->allows('concerns.reply') && (! $cabinet || $this->seesCabinet()) ? ConcernSide::Handler : null;
     }

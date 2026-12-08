@@ -38,6 +38,9 @@ return [
     // Annulation automatique de l'attestation en cours de validité (RG-DOC-08).
     'radiation_cancel_reason' => 'Radiation validée le :date.',
 
+    // Annulation à la suppression d'un adhérent (décision 0026) : documents en production, en échec, attestation valide.
+    'member_deleted_cancel_reason' => 'Adhérent supprimé le :date.',
+
     // Relance groupée des documents en échec (commande documents:retry-failed).
     'retry_failed' => [
         'done' => ':retried document(s) relancé(s), :skipped laissé(s) en échec (voir le journal d\'activité).',

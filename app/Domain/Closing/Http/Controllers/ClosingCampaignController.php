@@ -77,7 +77,9 @@ class ClosingCampaignController extends BaseApiController
     public function show(ClosingBoardRequest $request, ClosingCampaign $closingCampaign): ClosingCampaignResource|JsonResponse
     {
         return $this->handle(function () use ($request, $closingCampaign): ClosingCampaignResource {
+            // Le dossier d'un adhérent supprimé n'est plus suivi (décision 0026).
             $items = ClosingCampaignItem::query()
+                ->whereHas('member')
                 ->where('campaign_id', $closingCampaign->id)
                 ->when($request->portfolio(), static fn (Builder $query, mixed $portfolio) => $query->where('portfolio', $portfolio))
                 ->when($request->assignedTo(), static fn (Builder $query, string $agent) => $query->where('assigned_to', $agent));
@@ -92,7 +94,7 @@ class ClosingCampaignController extends BaseApiController
     public function items(ClosingItemsRequest $request, ClosingCampaign $closingCampaign, SettingsService $settings): AnonymousResourceCollection|JsonResponse
     {
         return $this->handle(function () use ($request, $closingCampaign, $settings): AnonymousResourceCollection {
-            $items = QueryBuilder::for(ClosingCampaignItem::query()->with(['campaign', 'member', 'assignee', 'filingFile'])->where('campaign_id', $closingCampaign->id), $request->listQuery())
+            $items = QueryBuilder::for(ClosingCampaignItem::query()->with(['campaign', 'member', 'assignee', 'filingFile'])->whereHas('member')->where('campaign_id', $closingCampaign->id), $request->listQuery())
                 ->allowedFilters(...$request->queryFilters($closingCampaign, CarbonImmutable::today()))
                 ->allowedSorts(...$request->sorts())
                 ->defaultSort('created_at')

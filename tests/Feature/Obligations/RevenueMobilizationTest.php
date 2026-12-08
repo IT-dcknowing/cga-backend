@@ -100,6 +100,25 @@ it('RG-PTF-02 · sans le droit de voir le Cabinet, ses dossiers ne comptent pas'
     expect($response->json('data.totals'))->toEqual(['amount_due' => 40_000, 'amount_paid' => 30_000, 'balance' => 10_000, 'recovery_rate' => 75, 'amounts_to_enter' => 1]);
 });
 
+it('décision 0026 · les échéances d\'un adhérent supprimé ne comptent plus, avec ou sans le droit de voir le Cabinet', function () {
+    $manager = Membership::factory()->role(Role::CgaManager)->create();
+    revenueCentre($manager->organization);
+    $deleted = Member::factory()->active()->create(['organization_id' => $manager->organization_id, 'company_name' => 'Ets Supprimé']);
+    $deletedCabinet = Member::factory()->active()->cabinet()->create(['organization_id' => $manager->organization_id, 'cga_contract_signed_on' => null]);
+    revenueLine($deleted, ['tax_nature' => TaxNature::Tee, 'amount_due' => 40_000]);
+    revenueLine($deletedCabinet, ['tax_nature' => TaxNature::Tva, 'amount_due' => 60_000]);
+    trashMember($deleted->id);
+    trashMember($deletedCabinet->id);
+    $trainer = Membership::factory()->role(Role::CgaTrainer)->create(['organization_id' => $manager->organization_id]);
+
+    $response = inSpace($manager)->getJson('/api/v1/cga/obligation-planning/revenue')->assertOk()->assertJsonPath('data.members_total', 3);
+    expect($response->json('data.totals.amount_due'))->toBe(90_000)
+        ->and(array_column(array_column($response->json('data.members'), 'member'), 'company_name'))->not->toContain('Ets Supprimé');
+    inSpace($trainer)->getJson('/api/v1/cga/obligation-planning/revenue')->assertOk()
+        ->assertJsonPath('data.members_total', 2)
+        ->assertJsonPath('data.totals.amount_due', 40_000);
+});
+
 it('période choisie ; liste des contribuables limitée par la configuration', function () {
     $manager = Membership::factory()->role(Role::CgaManager)->create();
     revenueCentre($manager->organization);

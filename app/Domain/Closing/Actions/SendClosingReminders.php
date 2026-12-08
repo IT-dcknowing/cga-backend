@@ -40,7 +40,8 @@ class SendClosingReminders
                 $due = $campaign->due(ClosingStep::Pieces);
                 $late = [];
 
-                $campaign->items()->chunkById(self::CHUNK, function (Collection $items) use ($campaign, $today, $offsets, $every, $due, &$late, &$totals): void {
+                // Les dossiers d'un adhérent supprimé ne sont plus suivis (décision 0026).
+                $campaign->items()->whereHas('member')->chunkById(self::CHUNK, function (Collection $items) use ($campaign, $today, $offsets, $every, $due, &$late, &$totals): void {
                     foreach ($items as $item) {
                         /** @var ClosingCampaignItem $item */
                         $reason = ClosingReminders::piecesReminder($due, $item->doneOn(ClosingStep::Pieces), $today, $offsets, $every);

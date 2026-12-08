@@ -343,6 +343,8 @@ final class PortfolioStates
         $rows = collect();
         $changes = MemberRegimeChange::query()
             ->where('organization_id', $organizationId)
+            // Un adhérent supprimé a quitté les états (décision 0026), comme du calcul des effectifs.
+            ->whereHas('member')
             ->where('regime', $to)
             ->whereBetween('effective_date', [$this->quarterStart->toDateString(), $this->end->toDateString()])
             ->with(['member.commune', 'member.revenues', 'member.regimeHistory'])
@@ -400,6 +402,7 @@ final class PortfolioStates
         $rows = [TaxRegime::Tee->value => collect(), TaxRegime::Rme->value => collect()];
         $radiations = Radiation::query()
             ->where('organization_id', $organizationId)
+            ->whereHas('member')
             ->where('status', RadiationStatus::Validated)
             ->whereNull('cancelled_at')
             ->where('report_year', $year)

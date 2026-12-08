@@ -325,6 +325,32 @@ describe('suivi et nombres du rapport (RG-OBL-11, 12)', function () {
         expect(fn () => $this->artisan('reminders:closing')->run())->toThrow(RuntimeException::class, 'panne');
         Log::shouldHaveReceived('error')->once();
     });
+
+    it('décision 0026 · le dossier d\'un adhérent supprimé quitte le suivi, la liste, les nombres du rapport et les rappels', function () {
+        Event::fake([ClosingPiecesReminderDue::class, ClosingStepsLate::class]);
+        $agent = closingCentre();
+        $cga = $agent->organization;
+        $kept = closingMember($cga);
+        $gone = closingMember($cga);
+        $campaign = openCampaign($cga);
+        $finalised = ['step_pieces_at' => '2027-01-10', 'step_regularisation_at' => '2027-02-10', 'step_finalisation_at' => '2027-03-10'];
+        Tenancy::bypass(static fn () => ClosingCampaignItem::query()->whereKey(itemOf($campaign, $gone)->id)->update($finalised), 'Test.');
+        trashMember($gone->id);
+
+        $this->travelTo('2027-01-15 07:35:00');
+        $this->artisan('reminders:closing')->assertSuccessful()->expectsOutputToContain('1 rappel(s) de pièces, 0 dossier(s) en retard');
+        Event::assertDispatchedTimes(ClosingPiecesReminderDue::class, 1);
+        Event::assertDispatched(ClosingPiecesReminderDue::class, fn ($event) => $event->item->member_id === $kept->id);
+        $this->travelTo('2027-02-06 07:35:00');
+        $this->artisan('reminders:closing')->assertSuccessful()->expectsOutputToContain('1 dossier(s) en retard');
+        Event::assertDispatched(ClosingStepsLate::class, fn ($event) => $event->late === ['pieces' => 1]);
+
+        inSpace($agent)->getJson("/api/v1/cga/closing-campaigns/{$campaign->id}")->assertOk()
+            ->assertJsonPath('meta.board.items', 1)
+            ->assertJsonPath('meta.report.smt_established', 0);
+        inSpace($agent)->getJson("/api/v1/cga/closing-campaigns/{$campaign->id}/items")->assertOk()
+            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.member.id', $kept->id);
+    });
 });
 
 describe('dossier, espace adhérent, droits', function () {

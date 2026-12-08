@@ -224,6 +224,18 @@ describe('historisation et recalcul (RG-BNK-04, RG-BNK-05)', function () {
         inSpace($this->manager)->postJson('/api/v1/network/banking/scores/recalculate')->assertForbidden();
     });
 
+    it('décision 0026 · le nombre de dossiers à recalculer ignore un adhérent supprimé, comme le recalcul', function () {
+        Queue::fake();
+        BankingScore::factory()->create(['member_id' => $this->member->id]);
+        $gone = Member::factory()->active()->create(['organization_id' => $this->cga->id]);
+        BankingConsent::factory()->create(['member_id' => $gone->id]);
+        BankingScore::factory()->create(['member_id' => $gone->id]);
+        trashMember($gone->id);
+
+        inSpace(Membership::factory()->role(Role::CncgaPresident)->create())->postJson('/api/v1/network/banking/scores/recalculate')
+            ->assertAccepted()->assertExactJson(['data' => ['queued' => 1]]);
+    });
+
     it('RG-BNK-04 · le recalcul crée un nouveau score par dossier avec le dernier niveau et le dernier avis ; dossier gelé passé', function () {
         BankingScore::factory()->create(['member_id' => $this->member->id, 'compliance_level' => ComplianceLevel::Partial, 'bank_opinion' => BankOpinion::Unfavorable, 'computed_at' => '2026-10-01 09:00:00']);
         $frozen = Member::factory()->active()->create(['organization_id' => $this->cga->id]);

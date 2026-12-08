@@ -15,7 +15,8 @@ use Illuminate\Support\Collection;
  * sur les échéances de paiement de la période (hors annulées), montants dus, payés et restants, taux
  * de recouvrement (payé / dû), par nature d'impôt et par contribuable. Le CGA est le référent des
  * montants dus (RG-OBL-08) : une échéance sans montant dû compte parmi les « montants à saisir ». Les
- * dossiers du portefeuille Cabinet n'y figurent qu'avec le droit de les voir (RG-PTF-02).
+ * dossiers du portefeuille Cabinet n'y figurent qu'avec le droit de les voir (RG-PTF-02) ; ceux d'un adhérent
+ * supprimé, jamais (décision 0026).
  */
 final class RevenueMobilization
 {
@@ -29,9 +30,9 @@ final class RevenueMobilization
             ->where('kind', InstanceKind::Payment)
             ->where('status', '<>', InstanceStatus::Cancelled)
             ->whereBetween('due_date', [$from->toDateString(), $to->toDateString()])
-            ->when(! $withCabinet, static fn (Builder $query) => $query->whereHas(
-                'member',
-                static fn (Builder $member) => $member->where('portfolio', Portfolio::Cga),
+            ->whereHas('member', static fn (Builder $member) => $member->when(
+                ! $withCabinet,
+                static fn (Builder $cga) => $cga->where('portfolio', Portfolio::Cga),
             ))
             ->get();
 

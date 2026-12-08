@@ -186,6 +186,18 @@ describe('exports d\'un CGA (F-EXP-01, RG-SEC-06)', function () {
             ->and($registrations[1])->toContain('Atelier TVA')->toContain('ALPHA TEE');
     });
 
+    it('décision 0026 · les échéances d\'un adhérent supprimé ne sont plus exportées', function () {
+        $gone = Member::factory()->active()->create(['organization_id' => $this->cga->id, 'company_name' => 'ETS SUPPRIMÉ']);
+        foreach ([$this->tee, $gone] as $member) {
+            $obligation = MemberObligation::factory()->create(['member_id' => $member->id]);
+            ObligationInstance::factory()->create(['member_obligation_id' => $obligation->id, 'kind' => InstanceKind::Payment, 'tax_nature' => 'patente', 'due_date' => '2026-03-20', 'amount_due' => 40_000, 'status' => InstanceStatus::ToPay]);
+        }
+        trashMember($gone->id);
+
+        $obligations = exportSheets(exportOf(exportSpace($this->manager), '/api/v1/cga/exports', ['type' => 'obligations', 'period' => 'month', 'filters' => ['statuses' => ['to_pay']]]))['Échéances'];
+        expect(array_column(array_slice($obligations, 1), 1))->toContain('ALPHA TEE')->not->toContain('ETS SUPPRIMÉ');
+    });
+
     it('ne montre à chacun que ses exports ; un export d\'une autre personne est refusé (403), d\'un autre centre introuvable (404)', function () {
         $mine = exportOf(exportSpace($this->manager), '/api/v1/cga/exports', ['type' => 'members']);
         exportOf(exportSpace($this->expert), '/api/v1/cga/exports', ['type' => 'members']);
