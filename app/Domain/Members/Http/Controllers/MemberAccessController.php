@@ -21,6 +21,7 @@ use App\Support\Http\BaseApiController;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 
 /**
  * /api/v1/cga/members/{member}/accesses : onglet « Accès en ligne » du dossier (F-ADH-09) — accès
@@ -106,7 +107,10 @@ class MemberAccessController extends BaseApiController
         return $this->handle(function () use ($app, $flowId, $flow): FlowLinkResource {
             // Gate::authorize('viewAny', Member::class);
 
-            return new FlowLinkResource($app->value, $flow->link($app, $flowId));
+            $link = $flow->link($app, $flowId);
+            Log::info('Lien Flow généré', ['app' => $app->value, 'flow_id' => $flowId, 'link' => $link]);
+
+            return new FlowLinkResource($app->value, $link);
         }, action: 'members.flow.link');
     }
 
