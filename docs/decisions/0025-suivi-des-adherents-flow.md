@@ -34,8 +34,13 @@ Sell Flow, Compta Flow et RH Flow. Legal Flow n'est pas encore relié.
 4. **Sécurité** — l'identifiant est encodé dans l'adresse appelée et limité à 100 caractères ; seul un
    lien `http(s)` est rendu, et le SPA le vérifie encore avant de l'ouvrir (pas de `javascript:`).
    N'étant pas cherché en base, l'identifiant n'est pas rattaché au centre de l'agent : c'est
-   l'application Flow qui contrôle l'accès au dossier par le lien qu'elle délivre. Le lien peut porter un
-   jeton : ni lui ni la réponse de l'application ne vont au journal. Adresse absente, application
+   l'application Flow qui contrôle l'accès au dossier par le lien qu'elle délivre. Le lien rendu est écrit
+   dans le journal applicatif (`Log::info('Lien Flow généré', { app, flow_id, link })`), à la demande du
+   porteur du projet le 07/12/2026, signature comprise : exception à la règle « jamais de secret en clair
+   dans un journal » (02-TRD §6.5), le lien étant signé et de courte durée. En cas d'erreur, `FlowClient`
+   écrit aussi au journal applicatif (`Log::info`) l'adresse appelée avec le statut et la réponse du service
+   (500 caractères au plus), l'erreur de connexion, ou l'adresse non réglée. Rien de cela ne va dans
+   `activity_logs`. Adresse absente, application
    injoignable ou réponse inattendue : 502 `external_service_unavailable`, que l'écran annonce en nommant
    l'application. En CI, aucun appel réel (`Http::fake`).
 5. **Réglages** — `RHFLOW_BAKEND_URL`, `SELLFLOW_BAKEND_URL`, `COMPTAFLOW_BAKEND_URL` (adresse de chaque

@@ -15,6 +15,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Testing\TestResponse;
 
 /*
@@ -89,6 +90,55 @@ it('appelle le service de l\'application demandée avec l\'identifiant reçu et 
         ->and($log->result->value)->toBe('success')
         ->and($log->organization_id)->toBe($manager->organization_id);
 })->with(['rhflow', 'sellflow', 'comptaflow']);
+
+it('écrit le lien généré dans le journal applicatif (Log::info)', function () {
+    fakeFlow('rhflow');
+    Log::spy();
+
+    flowLinkOf(flowAgent(), 'rhflow', '1')->assertOk();
+
+    Log::shouldHaveReceived('info')->once()->with('Lien Flow généré', ['app' => 'rhflow', 'flow_id' => '1', 'link' => flowLinkFor('rhflow')]);
+});
+
+it('en cas d\'erreur, écrit au journal l\'adresse appelée, le statut et la réponse du service (Log::info)', function () {
+    fakeFlow('comptaflow', 'Not Found', 404);
+    Log::spy();
+
+    flowLinkOf(flowAgent(), 'comptaflow', 'CPT-1')->assertStatus(502);
+
+    Log::shouldHaveReceived('info')->once()->with('Réponse inattendue du service Flow', [
+        'app' => 'comptaflow',
+        'url' => FLOW_BASE_URLS['comptaflow'].'/cga_connect/link/CPT-1',
+        'status' => 404,
+        'body' => 'Not Found',
+    ]);
+    Log::shouldNotHaveReceived('info', ['Lien Flow généré', Mockery::any()]);
+});
+
+it('en cas d\'erreur de connexion ou d\'appel, écrit au journal l\'adresse appelée et l\'erreur (Log::info)', function (Closure $fake, string $message, string $error) {
+    $fake();
+    Log::spy();
+
+    flowLinkOf(flowAgent(), 'sellflow', 'SELL-1')->assertStatus(502);
+
+    Log::shouldHaveReceived('info')->once()->with($message, [
+        'app' => 'sellflow',
+        'url' => FLOW_BASE_URLS['sellflow'].'/cga_connect/link/SELL-1',
+        'error' => $error,
+    ]);
+})->with([
+    'injoignable' => [fn () => Http::fake(fn () => throw new ConnectionException('délai dépassé')), 'Service Flow injoignable', 'délai dépassé'],
+    'autre erreur' => [fn () => Http::fake(fn () => throw new RuntimeException('erreur interne')), 'Erreur d\'appel du service Flow', 'erreur interne'],
+]);
+
+it('adresse du service non réglée : écrite au journal (Log::info)', function () {
+    config(['integrations.flow.base_urls.rhflow' => 'rhflow.flow.test']);
+    Log::spy();
+
+    flowLinkOf(flowAgent(), 'rhflow', '1')->assertStatus(502);
+
+    Log::shouldHaveReceived('info')->once()->with('Adresse du service Flow non réglée', ['app' => 'rhflow', 'base_url' => 'rhflow.flow.test']);
+});
 
 it('transmet l\'identifiant tel quel, sans recherche en base : aucun dossier n\'a besoin de le porter', function () {
     fakeFlow('rhflow');
