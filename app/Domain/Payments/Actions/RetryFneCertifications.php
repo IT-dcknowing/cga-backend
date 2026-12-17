@@ -11,12 +11,14 @@ use App\Domain\Payments\Models\Invoice;
 use App\Domain\Users\Enums\MembershipStatus;
 use App\Domain\Users\Models\Membership;
 use App\Support\Tenancy\Tenancy;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Nouveaux essais de certification (RG-FNE-04, tâche fne:retry toutes les 15 minutes) : chaque facture
  * encore en attente dont le dernier essai a trouvé le service indisponible et dont l'heure du nouvel
  * essai est venue repart au service, dans l'espace de celui qui l'a émise. Tous les CGA (contournement
- * journalisé) ; idempotente : un Job unique par facture.
+ * journalisé) ; idempotente : un Job unique par facture. La facture d'un adhérent supprimé ne repart pas
+ * (décision 0026) : elle serait certifiée sans client ; elle reste en attente, à annuler par le centre.
  */
 class RetryFneCertifications
 {
@@ -33,6 +35,7 @@ class RetryFneCertifications
                 ->whereIn('invoice_id', Invoice::query()
                     ->where('status', InvoiceStatus::PendingCertification)
                     ->where('certification_mode', '<>', CertificationMode::Manual)
+                    ->where(static fn (Builder $member) => $member->whereNull('member_id')->orWhereHas('member'))
                     ->select('id'))
                 ->get()
                 ->filter(fn (FneCertification $attempt): bool => $this->isLast($attempt));

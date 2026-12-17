@@ -17,6 +17,8 @@ class LaunchBankingRecalculation
     public function execute(User $launcher): int
     {
         $count = Tenancy::bypass(static fn (): int => BankingScore::query()
+            // Comme le recalcul lui-même : jamais le score d'un adhérent supprimé (décision 0026).
+            ->whereHas('member')
             ->whereIn('member_id', BankingConsent::query()->whereNull('withdrawn_at')->select('member_id'))
             ->distinct()
             ->count('member_id'), 'Recalcul des scores de bancabilité : nombre de dossiers du réseau (RG-BNK-04).');

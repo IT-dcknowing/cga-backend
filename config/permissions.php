@@ -81,6 +81,9 @@ return [
         'members.view' => ['locked' => false, 'roles' => [$manager, $expert, ...$accountants, $billing, $trainer, $secretary]],
         'members.create' => ['locked' => false, 'roles' => [$manager, $expert, ...$accountants, $secretary]],
         'members.update' => ['locked' => false, 'roles' => [$manager, $expert, ...$accountants]],
+        // Suppression (logique) d'un adhérent de tout statut, avec motif (décision 0026) ; un brouillon reste
+        // supprimable par ceux qui modifient le dossier (RG-ADH-01).
+        'members.delete' => ['locked' => false, 'roles' => [$manager]],
         'members.access.manage' => ['locked' => false, 'roles' => [$manager]],
         'members.import' => ['locked' => false, 'roles' => [$manager]],
         // Reprise d'historique : CA et paiements d'impôts (F-IMP-03), par les agents qui suivent les obligations.

@@ -120,7 +120,8 @@ class MemberResource extends JsonResource
             'can' => [
                 'update' => Gate::allows('update', $member),
                 'validate' => Gate::allows('validate', $member) && $member->status->value === 'draft',
-                'delete' => Gate::allows('delete', $member) && $member->status->value === 'draft',
+                // Brouillon (RG-ADH-01), ou tout dossier avec le droit members.delete (décision 0026).
+                'delete' => Gate::allows('delete', $member),
                 'change_regime' => Gate::allows('changeRegime', $member) && in_array($member->status, [MemberStatus::Active, MemberStatus::RadiationPending], true),
                 'request_radiation' => Gate::allows('requestRadiation', $member) && $member->portfolio === Portfolio::Cga && $member->status === MemberStatus::Active,
                 // Sans agrément accordé, aucune entrée au portefeuille CGA (RG-ORG-03).

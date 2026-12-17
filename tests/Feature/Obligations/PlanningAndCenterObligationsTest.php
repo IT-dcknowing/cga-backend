@@ -115,6 +115,25 @@ describe('planning des échéances (F-OBL-06)', function () {
             ->assertUnprocessable()->assertJsonValidationErrors(['due_date', 'kind', 'label']);
     });
 
+    it('décision 0026 · les échéances d\'un adhérent supprimé quittent les lignes, les adhérents d\'une ligne et l\'indicateur', function () {
+        $agent = Membership::factory()->role(Role::CgaManager)->create();
+        $type = ObligationType::factory()->create(['label' => 'CNPS d\'essai']);
+        planned($agent->organization, $type, [], 'Ets Alpha');
+        $gone = planned($agent->organization, $type, [], 'Ets Supprimé');
+        planned($agent->organization, $type, ['due_date' => '2026-11-05'], 'Ets Proche');
+        $goneSoon = planned($agent->organization, $type, ['due_date' => '2026-11-05'], 'Ets Proche supprimé');
+        trashMember($gone->member_id);
+        trashMember($goneSoon->member_id);
+
+        $lines = inSpace($agent)->getJson('/api/v1/cga/obligation-planning')->assertOk();
+        expect(collect($lines->json('data'))->pluck('members', 'due_date')->all())->toBe(['2026-11-05' => 1, '2026-11-16' => 1])
+            ->and($lines->json('meta.upcoming'))->toBe(['days' => 15, 'count' => 1, 'members' => 1]);
+
+        $query = http_build_query(['due_date' => '2026-11-16', 'kind' => 'payment', 'obligation_type_id' => $type->id, 'label' => 'CNPS d\'essai']);
+        $members = inSpace($agent)->getJson("/api/v1/cga/obligation-planning/members?{$query}")->assertOk()->assertJsonCount(1, 'data');
+        expect($members->json('data.0.member.company_name'))->toBe('Ets Alpha');
+    });
+
     it('chaque rôle du CGA consulte le planning ; ni le CNCGA ni l\'adhérent', function (Role $role) {
         inSpace(Membership::factory()->role($role)->create())->getJson('/api/v1/cga/obligation-planning')->assertOk();
     })->with([Role::CgaManager, Role::CgaAccountantExpert, Role::CgaAccountant, Role::CgaLegal, Role::CgaTaxAdvisor, Role::CgaBillingOfficer, Role::CgaTrainer, Role::CgaSecretary]);

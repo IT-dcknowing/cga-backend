@@ -143,7 +143,7 @@ class CgaConcernController extends BaseApiController
             return response()->json(['data' => [
                 'period' => ['from' => $request->validated('from'), 'to' => $request->validated('to')],
                 ...ConcernIndicators::summary($concerns),
-                'stale' => self::awaiting(Concern::query()->where('level', ConcernLevel::MemberToCga))->where('awaiting_reply_since', '<=', CarbonImmutable::now()->subDays($days))->count(),
+                'stale' => self::awaiting(Concern::query()->where('level', ConcernLevel::MemberToCga)->whereHas('member'))->where('awaiting_reply_since', '<=', CarbonImmutable::now()->subDays($days))->count(),
                 'stale_days' => $days,
             ]]);
         }, action: 'cga_concerns.indicators');

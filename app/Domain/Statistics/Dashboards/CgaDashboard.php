@@ -151,12 +151,14 @@ final class CgaDashboard
         }
         if ($this->context->allows('closing.view')) {
             $campaign = ClosingCampaign::query()->orderByDesc('fiscal_year')->first();
-            $alerts[] = $this->alert('closing_late', $campaign === null ? 0 : ClosingProgress::late($campaign, $campaign->items()->getQuery(), $today)->count());
+            $alerts[] = $this->alert('closing_late', $campaign === null ? 0 : ClosingProgress::late($campaign, $campaign->items()->whereHas('member')->getQuery(), $today)->count());
         }
         if ($this->context->allows('concerns.reply')) {
             $stale = (int) $this->settings->get('concerns.stale_days', $organizationId);
+            // Ni le dossier de clôture ni la demande d'un adhérent supprimé ne sont plus en attente (décision 0026).
             $alerts[] = $this->alert('concerns_unanswered', Concern::query()
                 ->where('level', ConcernLevel::MemberToCga)
+                ->whereHas('member')
                 ->whereIn('status', [ConcernStatus::Open, ConcernStatus::InReview])
                 ->where('awaiting_reply_since', '<=', $today->subDays($stale)->endOfDay())
                 ->count());

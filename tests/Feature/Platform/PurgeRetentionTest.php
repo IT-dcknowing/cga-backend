@@ -136,6 +136,25 @@ it('PRD §7 : un dossier dont la radiation a été annulée n\'est pas anonymis�
     expect(app(PurgeRetention::class)->execute(purgeToday())['anonymized_members'])->toBe(0);
 });
 
+it('décision 0026 : un dossier supprimé est anonymisé après la même durée, comptée depuis la suppression ; radié puis supprimé, depuis la radiation', function () {
+    $organization = Organization::factory()->cga()->create();
+    [$deletedOld, $deletedRecent, $radiatedDeleted] = Tenancy::bypass(static fn (): array => [
+        Member::factory()->active()->create(['organization_id' => $organization->id, 'company_name' => 'Supprimé ancien']),
+        Member::factory()->active()->create(['organization_id' => $organization->id, 'company_name' => 'Supprimé récent']),
+        radiatedMember($organization, 'Radié puis supprimé', purgeToday()->subYears(10)->subDay()),
+    ], 'Test : dossiers supprimés.');
+    DB::table('members')->where('id', $deletedOld->id)->update(['deleted_at' => purgeToday()->subYears(10)->subDay()]);
+    DB::table('members')->where('id', $deletedRecent->id)->update(['deleted_at' => purgeToday()->subYears(9)]);
+    DB::table('members')->where('id', $radiatedDeleted->id)->update(['deleted_at' => purgeToday()->subYear()]);
+
+    expect(app(PurgeRetention::class)->execute(purgeToday(), true)['anonymized_members'])->toBe(2)
+        ->and(app(PurgeRetention::class)->execute(purgeToday())['anonymized_members'])->toBe(2);
+    $name = static fn (Member $member): string => Tenancy::bypass(static fn (): string => Member::withTrashed()->findOrFail($member->id)->company_name, 'Test : lecture.');
+    expect($name($deletedOld))->toBe('[Anonymisé]')
+        ->and($name($radiatedDeleted))->toBe('[Anonymisé]')
+        ->and($name($deletedRecent))->toBe('Supprimé récent');
+});
+
 it('PRD §7 : contrats, attestations, reçus et factures partent après 10 ans ; les rapports et les documents récents restent', function () {
     [$receipt, $payment, $report, $recent, $pdf] = Tenancy::bypass(static function (): array {
         $pdf = purgeFile(null, 'documents');

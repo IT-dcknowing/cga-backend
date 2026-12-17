@@ -138,6 +138,21 @@ describe('impayés (RG-PAY-03 à 05)', function () {
             ->and($entryFee->refresh()->status)->toBe(ChargeStatus::Due);
     });
 
+    it('décision 0026 · les honoraires d\'un adhérent supprimé ne passent plus en impayé', function () {
+        $kept = feeMember();
+        $gone = feeMember(['organization_id' => $kept->organization_id]);
+        $charge = static fn (Member $member): MemberCharge => MemberCharge::factory()->fees()->create(['member_id' => $member->id, 'due_date' => '2026-03-01', 'period_start' => '2026-03-01', 'period_end' => '2026-03-31']);
+        $keptFees = $charge($kept);
+        $goneFees = $charge($gone);
+        trashMember($gone->id);
+
+        $this->travelTo('2026-04-15');
+        Artisan::call('statuses:refresh');
+
+        expect(MemberCharge::query()->withoutGlobalScopes()->findOrFail($keptFees->id)->status)->toBe(ChargeStatus::Overdue)
+            ->and(MemberCharge::query()->withoutGlobalScopes()->findOrFail($goneFees->id)->status)->toBe(ChargeStatus::Due);
+    });
+
     it('RG-PAY-04 compte sur la fiche les périodes impayées ; un paiement solde l\'impayé', function () {
         $agent = documentAgent();
         $member = validatedMember($agent, ['fees_amount' => 15_000]);

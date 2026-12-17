@@ -3,9 +3,10 @@
 namespace App\Domain\Members\Http\Controllers;
 
 use App\Domain\Members\Actions\CreateMemberDraft;
-use App\Domain\Members\Actions\DeleteDraft;
+use App\Domain\Members\Actions\DeleteMember;
 use App\Domain\Members\Actions\UpdateMember;
 use App\Domain\Members\Actions\ValidateMembership;
+use App\Domain\Members\Http\Requests\DeleteMemberRequest;
 use App\Domain\Members\Http\Requests\ListMembersRequest;
 use App\Domain\Members\Http\Requests\NccCheckRequest;
 use App\Domain\Members\Http\Requests\StoreMemberRequest;
@@ -26,8 +27,8 @@ use Spatie\QueryBuilder\QueryBuilder;
 
 /**
  * /api/v1/cga/members : dossiers des adhérents du centre (F-ADH-01 à 04) — liste par portefeuille,
- * inscription en brouillon, validation de l'adhésion, fiche, modification, suppression d'un brouillon,
- * contrôle du NCC.
+ * inscription en brouillon, validation de l'adhésion, fiche, modification, suppression (brouillon, ou tout
+ * dossier avec members.delete, décision 0026), contrôle du NCC.
  */
 class MemberController extends BaseApiController
 {
@@ -93,11 +94,15 @@ class MemberController extends BaseApiController
         }, action: 'members.validate');
     }
 
-    public function destroy(Member $member, DeleteDraft $delete): Response|JsonResponse
+    /**
+     * « Supprimer » un dossier (décision 0026) : un brouillon (RG-ADH-01), ou tout autre dossier avec le droit
+     * members.delete et un motif ; suppression logique.
+     */
+    public function destroy(DeleteMemberRequest $request, Member $member, DeleteMember $delete): Response|JsonResponse
     {
-        return $this->handle(function () use ($member, $delete): Response {
-            Gate::authorize('delete', $member);
-            $delete->execute($member);
+        return $this->handle(function () use ($request, $member, $delete): Response {
+            $delete->execute($member, $request->reason(), $this->currentUser());
+            $this->logSubject($member);
 
             return response()->noContent();
         }, action: 'members.destroy');
