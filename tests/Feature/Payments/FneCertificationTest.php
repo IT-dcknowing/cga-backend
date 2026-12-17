@@ -121,6 +121,20 @@ it('RG-FNE-04 service indisponible : la facture reste en attente, fne:retry la s
         ->and(Artisan::output())->toContain('1 facture(s)');
 });
 
+it('décision 0026 · fne:retry ne soumet plus la facture d\'un adhérent supprimé : elle resterait sans client ; elle attend son annulation', function () {
+    $agent = apiCentre([FakeFneCertifier::UNAVAILABLE, FakeFneCertifier::ACCEPT]);
+    $member = validatedMember($agent);
+    $id = issueInvoice($agent, $member, [taxedCharge($member, 25_000)->id])->assertCreated()->json('data.id');
+    trashMember($member->id);
+
+    $this->travel(301)->seconds();
+    Artisan::call('fne:retry');
+
+    expect(Artisan::output())->toContain('0 facture(s)')
+        ->and(apiInvoice($agent, $id))->status->value->toBe('pending_certification')
+        ->certifications->toHaveCount(1);
+});
+
 it('RG-FNE-04 alerte le gérant après le dernier essai ; la facture se soumet alors de nouveau ou s\'annule', function () {
     Event::fake([InvoiceCertificationFailed::class]);
     app(SettingsService::class)->set('fne.retry.tries', 2);

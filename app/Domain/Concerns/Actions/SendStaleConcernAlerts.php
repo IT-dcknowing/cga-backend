@@ -39,6 +39,8 @@ class SendStaleConcernAlerts
             Concern::query()
                 ->with('member')
                 ->where('level', ConcernLevel::MemberToCga)
+                // La demande d'un adhérent supprimé n'attend plus de réponse (décision 0026).
+                ->whereHas('member')
                 ->whereIn('status', [ConcernStatus::Open, ConcernStatus::InReview])
                 ->whereNotNull('awaiting_reply_since')
                 ->where(static fn (Builder $query) => $query->whereNull('stale_alert_sent_at')->orWhereColumn('stale_alert_sent_at', '<=', 'awaiting_reply_since'))

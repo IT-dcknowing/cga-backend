@@ -81,10 +81,15 @@ class PurgeRetention
         $cutoff = $this->cutoff($today, 'retention.radiated_member_years')->toDateString();
         $validated = static fn (Builder $radiation): Builder => $radiation->where('status', RadiationStatus::Validated);
         $query = Member::query()
-            ->whereIn('status', [MemberStatus::Radiated, MemberStatus::Closed])
+            ->withTrashed()
             ->whereNull('anonymized_at')
-            ->whereHas('radiations', static fn (Builder $radiation): Builder => $validated($radiation)->whereDate('effective_date', '<=', $cutoff))
-            ->whereDoesntHave('radiations', static fn (Builder $radiation): Builder => $validated($radiation)->whereDate('effective_date', '>', $cutoff));
+            ->where(static fn (Builder $ended): Builder => $ended
+                ->where(static fn (Builder $radiated): Builder => $radiated
+                    ->whereIn('status', [MemberStatus::Radiated, MemberStatus::Closed])
+                    ->whereHas('radiations', static fn (Builder $radiation): Builder => $validated($radiation)->whereDate('effective_date', '<=', $cutoff))
+                    ->whereDoesntHave('radiations', static fn (Builder $radiation): Builder => $validated($radiation)->whereDate('effective_date', '>', $cutoff)))
+                // Adhérent supprimé (décision 0026) : même durée de conservation, comptée depuis la suppression.
+                ->orWhere(static fn (Builder $deleted): Builder => $deleted->whereNotNull('deleted_at')->whereDate('deleted_at', '<=', $cutoff)));
 
         if ($dryRun) {
             return $query->count();

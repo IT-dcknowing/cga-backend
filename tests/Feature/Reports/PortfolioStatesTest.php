@@ -239,6 +239,18 @@ it('RG-RPT-01 · nouveaux du trimestre, surclassement TEE → RME, résiliation 
         ->and($sheets['terminations_rme'])->toBe([]);
 });
 
+it('décision 0026 · un adhérent supprimé quitte les états : ni surclassement ni résiliation, sans erreur', function () {
+    trashMember($this->members['m5']->id);
+    trashMember($this->members['m6']->id);
+
+    $sheets = statesFor($this->cga)['sheets'];
+
+    expect($sheets['upgrade_tee_rme'])->toBe([])
+        ->and($sheets['terminations_tee'])->toBe([])
+        ->and(statesNames($sheets['rme_follow_up']))->not->toContain('M5 SURCLASSE')
+        ->and(statesNames($sheets['new_tee']))->toBe(['M2 TEE NOUVEAU']);
+});
+
 it('RG-RPT-08 · TEE augmentée selon la règle du réseau : montant annuel dû N / N-1 par défaut', function () {
     $increased = $this->states['sheets']['increased_tee'];
 

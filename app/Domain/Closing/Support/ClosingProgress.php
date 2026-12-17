@@ -47,6 +47,7 @@ final class ClosingProgress
     {
         $count = static fn (ClosingDeliverable $deliverable, ClosingStep $step): int => ClosingCampaignItem::query()
             ->regulatory()
+            ->whereHas('member')
             ->where('campaign_id', $campaign->id)
             ->where('deliverable', $deliverable)
             ->whereNotNull($step->column())

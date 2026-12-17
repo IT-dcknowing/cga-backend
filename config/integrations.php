@@ -24,4 +24,15 @@ return [
         'timeout_seconds' => (int) env('FNE_HTTP_TIMEOUT', 30),
     ],
 
+    // Applications Flow (décision 0025) : lien d'accès au dossier d'un adhérent, demandé par son identifiant dans
+    // l'application (`GET {base_url}/cga_connect/link/{id}`, sans authentification, lien renvoyé en texte brut).
+    'flow' => [
+        'base_urls' => [
+            'rhflow' => env('RHFLOW_BAKEND_URL'),
+            'sellflow' => env('SELLFLOW_BAKEND_URL'),
+            'comptaflow' => env('COMPTAFLOW_BAKEND_URL'),
+        ],
+        'timeout_seconds' => (int) env('FLOW_HTTP_TIMEOUT', 10),
+    ],
+
 ];

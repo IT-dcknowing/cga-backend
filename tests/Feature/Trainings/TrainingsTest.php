@@ -187,6 +187,23 @@ describe('inscriptions (F-FOR-02, RG-FOR-03 à 05)', function () {
         selfRegister($this->owner, $id)->assertCreated()->assertJsonPath('data.status', 'waitlisted');
     });
 
+    it('décision 0026 · supprimer l\'adhérent annule ses inscriptions à venir, sans le notifier ; la place revient à la liste d\'attente', function () {
+        $id = publishedTraining($this->trainingOfficer, ['capacity' => 1]);
+        $started = publishedTraining($this->trainingOfficer);
+        selfRegister($this->owner, $id)->assertCreated()->assertJsonPath('data.status', 'registered');
+        selfRegister($this->rmeOwner, $id)->assertCreated()->assertJsonPath('data.status', 'waitlisted');
+        selfRegister($this->owner, $started)->assertCreated();
+        Tenancy::bypass(static fn () => Training::query()->whereKey($started)->update(['starts_at' => now()->subHour()]), 'Test.');
+        $notices = trainingNotices($this->owner);
+
+        trainingSpace($this->manager)->deleteJson("/api/v1/cga/members/{$this->member->id}", ['reason' => 'Doublon'])->assertNoContent();
+
+        expect(registrationOf($this->owner, $id))->status->toBe(RegistrationStatus::Cancelled)->cancelled_at->not->toBeNull()
+            ->and(registrationOf($this->owner, $started)->status)->toBe(RegistrationStatus::Registered)
+            ->and(registrationOf($this->rmeOwner, $id))->status->toBe(RegistrationStatus::Registered)->promoted_at->not->toBeNull()
+            ->and(trainingNotices($this->owner))->toBe($notices);
+    });
+
     it('RG-FOR-03 · plus de places : la liste d\'attente est promue ; trainings:waitlist chaque quart d\'heure', function () {
         $id = publishedTraining($this->trainingOfficer, ['capacity' => 1]);
         selfRegister($this->owner, $id)->assertCreated();

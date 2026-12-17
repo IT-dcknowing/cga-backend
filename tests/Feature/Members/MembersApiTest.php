@@ -243,13 +243,18 @@ describe('modification (F-ADH-04)', function () {
 });
 
 describe('suppression d\'un brouillon (RG-ADH-01)', function () {
-    it('RG-ADH-01 supprime un brouillon, jamais un dossier validé', function () {
+    it('RG-ADH-01 supprime un brouillon ; un dossier validé, seulement avec members.delete et un motif (décision 0026)', function () {
         $manager = cgaAgent();
+        $accountant = cgaAgent(Role::CgaAccountant, Organization::query()->findOrFail($manager->organization_id));
         $draft = Member::factory()->create(['organization_id' => $manager->organization_id]);
         $active = Member::factory()->active()->create(['organization_id' => $manager->organization_id]);
 
-        inSpace($manager)->deleteJson("/api/v1/cga/members/{$draft->id}")->assertNoContent();
-        inSpace($manager)->deleteJson("/api/v1/cga/members/{$active->id}")->assertStatus(409)->assertJsonPath('code', 'member_not_draft');
+        // Le comptable modifie les dossiers : il supprime un brouillon, pas un dossier validé.
+        inSpace($accountant)->deleteJson("/api/v1/cga/members/{$draft->id}")->assertNoContent();
+        inSpace($accountant)->deleteJson("/api/v1/cga/members/{$active->id}", ['reason' => 'Doublon'])->assertForbidden();
+        // Le gérant : un dossier validé demande un motif.
+        inSpace($manager)->deleteJson("/api/v1/cga/members/{$active->id}")->assertUnprocessable()->assertJsonValidationErrors('reason');
+        expect(inCentre($manager, fn () => Member::query()->find($active->id)))->not->toBeNull();
 
         expect(inCentre($manager, fn () => Member::query()->find($draft->id)))->toBeNull()
             ->and(inCentre($manager, fn () => Member::withTrashed()->find($draft->id)?->deleted_at))->not->toBeNull();

@@ -19,8 +19,8 @@ use Illuminate\Support\Facades\Gate;
 /**
  * Dossier d'un adhérent (F-ADH-03) : portefeuille, statut, numéros, contrat CGA, identité, fiscalité,
  * localisation, contacts, honoraires, état des pièces, chiffre d'affaires de référence et actions
- * permises, alertes et radiation en vigueur. L'apporteur n'est montré qu'avec le droit
- * members.referrers.view (RG-PTF-06).
+ * permises, alertes et radiation en vigueur, identifiants Flow (décision 0025). L'apporteur n'est montré
+ * qu'avec le droit members.referrers.view (RG-PTF-06).
  *
  * @property Member $resource
  */
@@ -45,6 +45,10 @@ class MemberResource extends JsonResource
             'membership_number' => $member->membership_number,
             'client_number' => $member->client_number,
             'legacy_number' => $member->legacy_number,
+            // Identifiants du dossier dans RH Flow, Sell Flow et Compta Flow (« Suivi des adhérents », décision 0025).
+            'rhflow_id' => $member->rhflow_id,
+            'sellflow_id' => $member->sellflow_id,
+            'comptaflow_id' => $member->comptaflow_id,
             'referrer' => $this->when($context->has() && $context->allows('members.referrers.view'), fn (): ?array => $member->referrer === null ? null : [
                 'id' => $member->referrer->id,
                 'label' => $member->referrer->label,
@@ -116,7 +120,8 @@ class MemberResource extends JsonResource
             'can' => [
                 'update' => Gate::allows('update', $member),
                 'validate' => Gate::allows('validate', $member) && $member->status->value === 'draft',
-                'delete' => Gate::allows('delete', $member) && $member->status->value === 'draft',
+                // Brouillon (RG-ADH-01), ou tout dossier avec le droit members.delete (décision 0026).
+                'delete' => Gate::allows('delete', $member),
                 'change_regime' => Gate::allows('changeRegime', $member) && in_array($member->status, [MemberStatus::Active, MemberStatus::RadiationPending], true),
                 'request_radiation' => Gate::allows('requestRadiation', $member) && $member->portfolio === Portfolio::Cga && $member->status === MemberStatus::Active,
                 // Sans agrément accordé, aucune entrée au portefeuille CGA (RG-ORG-03).

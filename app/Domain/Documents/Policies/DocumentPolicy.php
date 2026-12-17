@@ -34,7 +34,10 @@ class DocumentPolicy
             return false;
         }
 
-        return $document->member === null ? $this->context->allows('members.view') : Gate::allows('view', $document->member);
+        // Le document d'un adhérent supprimé reste consultable (décision 0026), avec le portefeuille du dossier (RG-PTF-02).
+        $member = $document->member_id === null ? null : ($document->member ?? Member::withTrashed()->find($document->member_id));
+
+        return $member === null ? $this->context->allows('members.view') : Gate::allows('view', $member);
     }
 
     /**

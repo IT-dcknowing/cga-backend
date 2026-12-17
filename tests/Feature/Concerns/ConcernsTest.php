@@ -287,6 +287,21 @@ describe('traiter une préoccupation (F-PRE-02)', function () {
         memberConcern($client)->assertCreated();
         expect(concernNotices($this->secretary))->toBe(['concern_new', 'concern_new']);
     });
+
+    it('décision 0026 · la demande d\'un dossier Cabinet supprimé reste réservée à qui voit ce portefeuille', function () {
+        $cabinet = Member::factory()->active()->cabinet()->create(['organization_id' => $this->cga->id]);
+        $client = Membership::factory()->role(Role::MemberOwner)->create(['organization_id' => $this->cga->id, 'member_id' => $cabinet->id]);
+        $id = memberConcern($client)->assertCreated()->json('data.id');
+        trashMember($cabinet->id);
+        Tenancy::bypass(function (): void {
+            $override = new UserPermissionOverride;
+            $override->forceFill(['organization_id' => $this->cga->id, 'membership_id' => $this->secretary->id, 'permission' => 'members.cabinet.view', 'granted' => false, 'updated_by' => $this->manager->user_id])->save();
+        }, 'Test.');
+        app(PermissionResolver::class)->flush();
+
+        concernSpace($this->secretary)->getJson("/api/v1/cga/concerns/{$id}")->assertNotFound();
+        concernSpace($this->manager)->getJson("/api/v1/cga/concerns/{$id}")->assertOk()->assertJsonPath('data.id', $id);
+    });
 });
 
 describe('transfert au CNCGA (F-PRE-03)', function () {
@@ -418,6 +433,18 @@ describe('délais (RG-PRE-01, RG-PRE-02)', function () {
         concernSpace($this->owner)->postJson("/api/v1/member/concerns/{$id}/messages", ['message' => 'Et donc ?'])->assertCreated();
         $this->travel(15)->days();
         $this->artisan('reminders:concerns')->assertSuccessful()->expectsOutputToContain('1 demande(s)');
+    });
+
+    it('décision 0026 · la demande d\'un adhérent supprimé n\'attend plus de réponse : ni alerte ni compte « en attente »', function () {
+        memberConcern($this->owner)->assertCreated();
+        $gone = Member::factory()->active()->create(['organization_id' => $this->cga->id]);
+        memberConcern(Membership::factory()->role(Role::MemberOwner)->create(['organization_id' => $this->cga->id, 'member_id' => $gone->id]))->assertCreated();
+        trashMember($gone->id);
+        $this->travel(15)->days();
+
+        $this->artisan('reminders:concerns')->assertSuccessful()->expectsOutputToContain('1 demande(s)');
+        expect($this->manager->user->notifications()->where('type', 'concern_stale')->sole()->data['body'])->toContain('1 demande(s) d\'adhérent');
+        concernSpace($this->manager)->getJson('/api/v1/cga/concerns/indicators')->assertOk()->assertJsonPath('data.stale', 1);
     });
 
     it('chaque jour à 07:30, paramétrable ; une erreur est journalisée puis relancée', function () {
